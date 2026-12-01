@@ -195,6 +195,35 @@
       margin-bottom: 1.5rem;
     }
 
+    /* Frameless Home Screen Aesthetic Photos */
+    .home-photo-banner {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 1.25rem;
+      margin-bottom: 1.5rem;
+    }
+
+    .home-photo-banner a {
+      display: block;
+      border-radius: 16px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.35);
+      transition: transform 0.25s ease, border-color 0.25s ease;
+    }
+
+    .home-photo-banner a:hover {
+      transform: translateY(-2px);
+      border-color: rgba(244, 196, 48, 0.55);
+    }
+
+    .home-photo-banner img {
+      width: 100%;
+      aspect-ratio: 16 / 10;
+      object-fit: cover;
+      display: block;
+    }
+
     .card {
       background: var(--bg-card);
       border: 1px solid var(--border);
@@ -598,6 +627,15 @@
 
     <!-- ================= TAB 1: SHOW INFO & DIRECTIONS ================= -->
     <section id="home" class="tab-section">
+      <div class="home-photo-banner">
+        <a href="front.jpeg" target="_blank" rel="noopener">
+          <img src="front.jpeg" alt="Evergreen Hills Christmas Light Display" onerror="tryAltExt(this)" />
+        </a>
+        <a href="front-1.jpeg" target="_blank" rel="noopener">
+          <img src="front-1.jpeg" alt="Evergreen Hills Christmas Light Display Night View" onerror="tryAltExt(this)" />
+        </a>
+      </div>
+
       <div class="grid-2">
         <div class="card">
           <h2>🕒 Show Schedule</h2>
@@ -648,18 +686,6 @@
         </ul>
       </div>
 
-      <!-- Front Page Display Photos -->
-      <div class="card">
-        <h2>✨ Display Highlights</h2>
-        <div class="year-photos" style="margin-top: 0.75rem;">
-          <a class="photo-card" href="front.jpeg" target="_blank" rel="noopener">
-            <img src="front.jpeg" alt="Evergreen Hills Christmas Light Display Preview 1" loading="lazy" onerror="tryAltExt(this)" />
-          </a>
-          <a class="photo-card" href="front-1.jpeg" target="_blank" rel="noopener">
-            <img src="front-1.jpeg" alt="Evergreen Hills Christmas Light Display Preview 2" loading="lazy" onerror="tryAltExt(this)" />
-          </a>
-        </div>
-      </div>
     </section>
 
     <!-- ================= TAB 2: PAST SHOWS, VIDEOS & PHOTOS ================= -->
@@ -1013,214 +1039,371 @@
       }
     })();
 
-    // Fetch official NWS 48-hour Ice Accumulation AND Fog/Dense Fog Mentions
-    async function fetchNwsSpotHazards() {
-      var result = { iceInches: 0, hasDenseFog: false, hasFog: false };
-      try {
-        var ptRes = await fetch("https://api.weather.gov/points/42.6758,-78.5377", {
-          headers: { "Accept": "application/geo+json" }
-        });
-        if (!ptRes.ok) return result;
-        var ptData = await ptRes.json();
-        var gridUrl = ptData.properties && ptData.properties.forecastGridData;
-        var forecastUrl = ptData.properties && ptData.properties.forecast;
+    // =========================================================================
+    // RELIABLE DUAL-SOURCE WEATHER ENGINE (Official NWS Buffalo Primary + Open-Meteo Backup + 15-Min Cache)
+    // =========================================================================
+    var WEATHER_CACHE_KEY = "eh_holland_wx_v13";
+    var WEATHER_CACHE_TTL_MS = 15 * 60 * 1000; // 15 minutes
 
-        var nowMs = Date.now();
-        var cutoffMs = nowMs + 48 * 3600 * 1000;
+    function cToF(c) {
+      return (c * 9 / 5) + 32;
+    }
 
-        if (gridUrl) {
-          var gridRes = await fetch(gridUrl, { headers: { "Accept": "application/geo+json" } });
-          if (gridRes.ok) {
-            var gridData = await gridRes.json();
-            var iceSeries = gridData.properties && gridData.properties.iceAccumulation;
-            if (iceSeries && Array.isArray(iceSeries.values)) {
-              var totalMm = 0;
-              for (var k = 0; k < iceSeries.values.length; k++) {
-                var item = iceSeries.values[k];
-                var startMs = Date.parse((item.validTime || "").split("/")[0]);
-                if (!isNaN(startMs) && startMs < cutoffMs && startMs >= nowMs - 6 * 3600 * 1000) {
-                  totalMm += (item.value || 0);
-                }
+    function calcWindChillF(tempF, windMph) {
+      if (tempF <= 50 && windMph >= 3) {
+        return 35.74 + (0.6215 * tempF) - (35.75 * Math.pow(windMph, 0.16)) + (0.4275 * tempF * Math.pow(windMph, 0.16));
+      }
+      return tempF;
+    }
+
+    function decorateConditionText(text) {
+      var t = (text || "").toLowerCase();
+      if (t.indexOf("ice") !== -1 || t.indexOf("freezing") !== -1) return text + " 🧊";
+      if (t.indexOf("snow") !== -1 || t.indexOf("flurries") !== -1 || t.indexOf("blizzard") !== -1) return text + " ❄️";
+      if (t.indexOf("fog") !== -1 || t.indexOf("mist") !== -1) return text + " 🌫️";
+      if (t.indexOf("rain") !== -1 || t.indexOf("shower") !== -1 || t.indexOf("drizzle") !== -1) return text + " 🌧️";
+      if (t.indexOf("cloud") !== -1 || t.indexOf("overcast") !== -1) return text + " ☁️";
+      if (t.indexOf("clear") !== -1 || t.indexOf("sunny") !== -1) return text + " ✨";
+      return text + " ❄️";
+    }
+
+    // Source 1 (Primary): Official National Weather Service (api.weather.gov — NWS Buffalo Office)
+    async function fetchFromOfficialNWS() {
+      var ptRes = await fetch("https://api.weather.gov/points/42.6758,-78.5377", {
+        headers: { "Accept": "application/geo+json" }
+      });
+      if (!ptRes.ok) throw new Error("NWS points lookup failed");
+      var ptData = await ptRes.json();
+      var props = ptData.properties || {};
+
+      var hourlyUrl = props.forecastHourly;
+      var forecastUrl = props.forecast;
+      var gridUrl = props.forecastGridData;
+      var stationsUrl = props.observationStations;
+
+      var reqs = await Promise.allSettled([
+        hourlyUrl ? fetch(hourlyUrl, { headers: { "Accept": "application/geo+json" } }) : Promise.reject(),
+        forecastUrl ? fetch(forecastUrl, { headers: { "Accept": "application/geo+json" } }) : Promise.reject(),
+        gridUrl ? fetch(gridUrl, { headers: { "Accept": "application/geo+json" } }) : Promise.reject(),
+        stationsUrl ? fetch(stationsUrl, { headers: { "Accept": "application/geo+json" } }) : Promise.reject()
+      ]);
+
+      var hourlyData = (reqs[0].status === "fulfilled" && reqs[0].value.ok) ? await reqs[0].value.json() : null;
+      var fcData = (reqs[1].status === "fulfilled" && reqs[1].value.ok) ? await reqs[1].value.json() : null;
+      var gridData = (reqs[2].status === "fulfilled" && reqs[2].value.ok) ? await reqs[2].value.json() : null;
+      var stationsData = (reqs[3].status === "fulfilled" && reqs[3].value.ok) ? await reqs[3].value.json() : null;
+
+      // Try nearest live reporting station (e.g., KBUF / Western NY station) for exact observed temp & wind
+      var obsTempF = null;
+      var obsFeelsF = null;
+      var obsWindMph = null;
+      var obsDesc = null;
+
+      if (stationsData && Array.isArray(stationsData.features) && stationsData.features.length > 0) {
+        var stationId = stationsData.features[0].properties && stationsData.features[0].properties.stationIdentifier;
+        if (stationId) {
+          try {
+            var obsRes = await fetch("https://api.weather.gov/stations/" + stationId + "/observations/latest", {
+              headers: { "Accept": "application/geo+json" }
+            });
+            if (obsRes.ok) {
+              var obsJson = await obsRes.json();
+              var op = obsJson.properties || {};
+              if (op.temperature && typeof op.temperature.value === "number") {
+                obsTempF = cToF(op.temperature.value);
               }
-              result.iceInches = totalMm / 25.4;
+              if (op.windSpeed && typeof op.windSpeed.value === "number") {
+                var wUnit = op.windSpeed.unitCode || "";
+                // wmoUnit:km_h-1 or wmoUnit:m_s-1
+                obsWindMph = wUnit.indexOf("m_s") !== -1 ? (op.windSpeed.value * 2.23694) : (op.windSpeed.value * 0.621371);
+              }
+              if (op.windChill && typeof op.windChill.value === "number") {
+                obsFeelsF = cToF(op.windChill.value);
+              }
+              if (op.textDescription) {
+                obsDesc = op.textDescription;
+              }
             }
+          } catch (obsErr) {
+            // Fall back cleanly to NWS hourly spot grid
+          }
+        }
+      }
 
-            var wxSeries = gridData.properties && gridData.properties.weather;
-            if (wxSeries && Array.isArray(wxSeries.values)) {
-              for (var m = 0; m < wxSeries.values.length; m++) {
-                var wxItem = wxSeries.values[m];
-                var wxStart = Date.parse((wxItem.validTime || "").split("/")[0]);
-                if (!isNaN(wxStart) && wxStart < cutoffMs && wxStart >= nowMs - 3 * 3600 * 1000) {
-                  var vals = Array.isArray(wxItem.value) ? wxItem.value : [];
-                  for (var n = 0; n < vals.length; n++) {
-                    var v = vals[n];
-                    var wxName = (v.weather || "").toLowerCase();
-                    if (wxName.indexOf("fog") !== -1) {
-                      result.hasFog = true;
-                      var attrs = (v.attributes || []).map(function(a) { return String(a).toLowerCase(); });
-                      var vis = v.visibility && typeof v.visibility.value === "number" ? v.visibility.value : null;
-                      if (attrs.indexOf("dense") !== -1 || (vis !== null && vis <= 400)) {
-                        result.hasDenseFog = true;
-                      }
-                    }
+      // Fill any missing live station values from NWS Buffalo's current-hour spot forecast for 42.6758, -78.5377
+      var hrPeriods = (hourlyData && hourlyData.properties && hourlyData.properties.periods) || [];
+      var curHr = hrPeriods[0] || null;
+      if (obsTempF === null && curHr && typeof curHr.temperature === "number") {
+        obsTempF = curHr.temperatureUnit === "C" ? cToF(curHr.temperature) : curHr.temperature;
+      }
+      if (obsWindMph === null && curHr && curHr.windSpeed) {
+        var wMatch = String(curHr.windSpeed).match(/(\d+)/);
+        obsWindMph = wMatch ? parseFloat(wMatch[1]) : 0;
+      }
+      if (!obsDesc && curHr && curHr.shortForecast) {
+        obsDesc = curHr.shortForecast;
+      }
+      if (obsTempF === null) {
+        throw new Error("NWS temperature unavailable");
+      }
+      if (obsWindMph === null) obsWindMph = 0;
+      if (obsFeelsF === null) obsFeelsF = calcWindChillF(obsTempF, obsWindMph);
+
+      // Parse NWS Gridpoint data for next 48 hours of Snowfall, Ice Accumulation, Wind Gusts, and Fog
+      var nowMs = Date.now();
+      var cutoffMs = nowMs + 48 * 3600 * 1000;
+      var snow48Inches = 0;
+      var ice48Inches = 0;
+      var maxGust48Mph = 0;
+      var hasDenseFog = false;
+      var hasFog = false;
+
+      if (gridData && gridData.properties) {
+        var gp = gridData.properties;
+
+        // Snowfall amount (reported in mm by NWS gridpoints)
+        if (gp.snowfallAmount && Array.isArray(gp.snowfallAmount.values)) {
+          var snowMm = 0;
+          for (var s = 0; s < gp.snowfallAmount.values.length; s++) {
+            var sItem = gp.snowfallAmount.values[s];
+            var sStart = Date.parse((sItem.validTime || "").split("/")[0]);
+            if (!isNaN(sStart) && sStart < cutoffMs && sStart >= nowMs - 3 * 3600 * 1000) {
+              snowMm += (sItem.value || 0);
+            }
+          }
+          snow48Inches = snowMm / 25.4;
+        }
+
+        // Ice accumulation (reported in mm by NWS gridpoints)
+        if (gp.iceAccumulation && Array.isArray(gp.iceAccumulation.values)) {
+          var iceMm = 0;
+          for (var ic = 0; ic < gp.iceAccumulation.values.length; ic++) {
+            var icItem = gp.iceAccumulation.values[ic];
+            var icStart = Date.parse((icItem.validTime || "").split("/")[0]);
+            if (!isNaN(icStart) && icStart < cutoffMs && icStart >= nowMs - 3 * 3600 * 1000) {
+              iceMm += (icItem.value || 0);
+            }
+          }
+          ice48Inches = iceMm / 25.4;
+        }
+
+        // Wind gusts (km/h or m/s)
+        if (gp.windGust && Array.isArray(gp.windGust.values)) {
+          var gUnit = gp.windGust.uom || "";
+          for (var g = 0; g < gp.windGust.values.length; g++) {
+            var gItem = gp.windGust.values[g];
+            var gStart = Date.parse((gItem.validTime || "").split("/")[0]);
+            if (!isNaN(gStart) && gStart < cutoffMs && gStart >= nowMs - 2 * 3600 * 1000) {
+              var gVal = gItem.value || 0;
+              var gMph = gUnit.indexOf("m_s") !== -1 ? (gVal * 2.23694) : (gVal * 0.621371);
+              if (gMph > maxGust48Mph) maxGust48Mph = gMph;
+            }
+          }
+        }
+
+        // Grid weather fog attributes
+        if (gp.weather && Array.isArray(gp.weather.values)) {
+          for (var m = 0; m < gp.weather.values.length; m++) {
+            var wxItem = gp.weather.values[m];
+            var wxStart = Date.parse((wxItem.validTime || "").split("/")[0]);
+            if (!isNaN(wxStart) && wxStart < cutoffMs && wxStart >= nowMs - 2 * 3600 * 1000) {
+              var vals = Array.isArray(wxItem.value) ? wxItem.value : [];
+              for (var n = 0; n < vals.length; n++) {
+                var v = vals[n];
+                var wxName = (v.weather || "").toLowerCase();
+                if (wxName.indexOf("fog") !== -1) {
+                  hasFog = true;
+                  var attrs = (v.attributes || []).map(function(a) { return String(a).toLowerCase(); });
+                  var vis = v.visibility && typeof v.visibility.value === "number" ? v.visibility.value : null;
+                  if (attrs.indexOf("dense") !== -1 || (vis !== null && vis <= 400)) {
+                    hasDenseFog = true;
                   }
                 }
               }
             }
           }
         }
+      }
 
-        if (forecastUrl) {
-          var fcRes = await fetch(forecastUrl, { headers: { "Accept": "application/geo+json" } });
-          if (fcRes.ok) {
-            var fcData = await fcRes.json();
-            var periods = (fcData.properties && fcData.properties.periods) || [];
-            for (var pIdx = 0; pIdx < periods.length; pIdx++) {
-              var p = periods[pIdx];
-              var pStart = Date.parse(p.startTime || "");
-              if (!isNaN(pStart) && pStart < cutoffMs) {
-                var txt = " " + ((p.shortForecast || "") + " " + (p.detailedForecast || "")).toLowerCase().replace(/[^a-z0-9]+/g, " ") + " ";
-                if (txt.indexOf(" dense fog ") !== -1) {
-                  result.hasDenseFog = true;
-                  result.hasFog = true;
-                } else if (txt.indexOf(" fog ") !== -1) {
-                  result.hasFog = true;
-                }
-              }
+      // Also scan NWS plain-English 48-hour spot forecast text for fog / dense fog & wind gust mentions
+      if (fcData && fcData.properties && Array.isArray(fcData.properties.periods)) {
+        var periods = fcData.properties.periods;
+        for (var pIdx = 0; pIdx < periods.length; pIdx++) {
+          var p = periods[pIdx];
+          var pStart = Date.parse(p.startTime || "");
+          if (!isNaN(pStart) && pStart < cutoffMs) {
+            var rawTxt = ((p.shortForecast || "") + " " + (p.detailedForecast || "")).toLowerCase();
+            var cleanTxt = " " + rawTxt.replace(/[^a-z0-9]+/g, " ") + " ";
+            if (cleanTxt.indexOf(" dense fog ") !== -1) {
+              hasDenseFog = true;
+              hasFog = true;
+            } else if (cleanTxt.indexOf(" fog ") !== -1) {
+              hasFog = true;
+            }
+            var gustMatch = rawTxt.match(/gusts? as high as (\d+) mph/);
+            if (gustMatch) {
+              var parsedGust = parseFloat(gustMatch[1]);
+              if (parsedGust > maxGust48Mph) maxGust48Mph = parsedGust;
             }
           }
         }
-      } catch (err) {
-        // Fallback smoothly to Open-Meteo
       }
-      return result;
+
+      return {
+        source: "National Weather Service (NWS Buffalo)",
+        tempF: Math.round(obsTempF),
+        feelsF: Math.round(obsFeelsF),
+        windMph: Math.round(obsWindMph),
+        desc: decorateConditionText(obsDesc || "Local Conditions"),
+        snow48Inches: snow48Inches,
+        ice48Inches: ice48Inches,
+        maxGust48Mph: maxGust48Mph,
+        hasDenseFog: hasDenseFog,
+        hasFog: hasFog
+      };
     }
 
-    // Live Weather + 48-Hour Spot Hazard Check (6"+ Snow, 45+ mph Gusts, 0.10"+ Ice, or Fog/Dense Fog)
+    // Source 2 (Backup): Lightweight Open-Meteo Query (Used automatically if NWS servers are under maintenance)
+    async function fetchFromOpenMeteoBackup() {
+      var res = await fetch(
+        "https://api.open-meteo.com/v1/forecast?latitude=42.6758&longitude=-78.5377&current=temperature_2m,apparent_temperature,wind_speed_10m,weather_code&hourly=temperature_2m,precipitation,rain,snowfall,wind_gusts_10m,weather_code&forecast_days=3&temperature_unit=fahrenheit&wind_speed_unit=mph&precipitation_unit=inch&timezone=America%2FNew_York"
+      );
+      if (!res.ok) throw new Error("Open-Meteo backup failed");
+      var data = await res.json();
+      var cur = data.current;
+      var codes = {
+        0: "Clear Sky ✨", 1: "Mainly Clear 🌙", 2: "Partly Cloudy ⛅", 3: "Overcast ☁️",
+        45: "Foggy 🌫️", 48: "Freezing / Dense Fog 🌫️", 51: "Light Drizzle 🌧️", 53: "Drizzle 🌧️", 55: "Dense Drizzle 🌧️",
+        56: "Freezing Drizzle 🧊", 57: "Heavy Freezing Drizzle 🧊",
+        61: "Light Rain 🌧️", 63: "Moderate Rain 🌧️", 65: "Heavy Rain 🌧️",
+        66: "Freezing Rain 🧊", 67: "Heavy Freezing Rain 🧊",
+        71: "Light Snow ❄️", 73: "Moderate Snow ❄️", 75: "Heavy Snow ❄️", 77: "Snow Grains ❄️",
+        85: "Snow Showers 🌨️", 86: "Heavy Snow Showers 🌨️"
+      };
+
+      var snow48 = 0, ice48 = 0, gust48 = 0;
+      var hasFog = (cur.weather_code === 45 || cur.weather_code === 48);
+      var hasDenseFog = (cur.weather_code === 48);
+
+      if (data.hourly && data.hourly.time) {
+        var nowNY = new Date(new Date().toLocaleString("en-US", { timeZone: "America/New_York" }));
+        var pad = function(num) { return String(num).padStart(2, "0"); };
+        var curPrefix = nowNY.getFullYear() + "-" + pad(nowNY.getMonth() + 1) + "-" + pad(nowNY.getDate()) + "T" + pad(nowNY.getHours());
+        var startIdx = data.hourly.time.findIndex(function(t) { return t.indexOf(curPrefix) === 0; });
+        if (startIdx < 0) startIdx = 0;
+        var endIdx = Math.min(startIdx + 48, data.hourly.time.length);
+
+        for (var i = startIdx; i < endIdx; i++) {
+          var wCode = data.hourly.weather_code ? data.hourly.weather_code[i] : 0;
+          var tempF = data.hourly.temperature_2m ? data.hourly.temperature_2m[i] : 40;
+          var precip = data.hourly.precipitation ? (data.hourly.precipitation[i] || 0) : 0;
+          var rainAmt = data.hourly.rain ? (data.hourly.rain[i] || 0) : 0;
+
+          snow48 += (data.hourly.snowfall ? (data.hourly.snowfall[i] || 0) : 0);
+          var g = data.hourly.wind_gusts_10m ? (data.hourly.wind_gusts_10m[i] || 0) : 0;
+          if (g > gust48) gust48 = g;
+
+          if (wCode === 56 || wCode === 57 || wCode === 66 || wCode === 67) ice48 += precip;
+          else if (tempF <= 32 && rainAmt > 0) ice48 += rainAmt;
+
+          if (wCode === 45) hasFog = true;
+          if (wCode === 48) { hasFog = true; hasDenseFog = true; }
+        }
+      }
+
+      return {
+        source: "NOAA HRRR / Open-Meteo Backup",
+        tempF: Math.round(cur.temperature_2m),
+        feelsF: Math.round(cur.apparent_temperature),
+        windMph: Math.round(cur.wind_speed_10m),
+        desc: codes[cur.weather_code] || "Winter Conditions ❄️",
+        snow48Inches: snow48,
+        ice48Inches: ice48,
+        maxGust48Mph: gust48,
+        hasDenseFog: hasDenseFog,
+        hasFog: hasFog
+      };
+    }
+
+    function renderWeatherUI(wx) {
+      var box = document.getElementById("weather-widget");
+      var hazardBox = document.getElementById("hazard-alert");
+
+      box.innerHTML =
+        "<div>" +
+          "<div class=\"temp-big\">" + wx.tempF + "°F</div>" +
+          "<div><strong>" + wx.desc + "</strong></div>" +
+          "<div style=\"font-size: 0.78rem; color: var(--text-muted); margin-top: 0.25rem;\">Source: " + wx.source + "</div>" +
+        "</div>" +
+        "<div>" +
+          "<div><strong>Feels Like:</strong> " + wx.feelsF + "°F</div>" +
+          "<div><strong>Wind:</strong> " + wx.windMph + " mph</div>" +
+          "<div><strong>48-Hr Forecast Snow:</strong> " + wx.snow48Inches.toFixed(1) + "\"</div>" +
+        "</div>";
+
+      var warnings = [];
+      if (wx.ice48Inches >= 0.10) {
+        warnings.push("Ice accumulation forecast (up to " + wx.ice48Inches.toFixed(2) + "\" expected within the next 48 hours)");
+      }
+      if (wx.snow48Inches >= 6.0) {
+        warnings.push("Heavy snowfall forecast (up to " + wx.snow48Inches.toFixed(1) + "\" expected within the next 48 hours)");
+      }
+      if (wx.maxGust48Mph >= 45) {
+        warnings.push("High wind gusts forecast (up to " + Math.round(wx.maxGust48Mph) + " mph expected within the next 48 hours)");
+      }
+      if (wx.hasDenseFog) {
+        warnings.push("Dense fog forecast within the next 48 hours (reduced visibility)");
+      } else if (wx.hasFog) {
+        warnings.push("Fog forecast within the next 48 hours");
+      }
+
+      if (warnings.length > 0) {
+        hazardBox.className = "hazard-box warning";
+        hazardBox.innerHTML = "<strong>⚠️ Weather Advisory:</strong> " + warnings.join(" • ") + ". Please check the \"Recent Updates\" tab for any show impacts.";
+      } else {
+        hazardBox.className = "hazard-box safe";
+        hazardBox.innerHTML = "✅ No hazardous weather expected in the next 48 hours";
+      }
+    }
+
     async function loadWeather() {
       var box = document.getElementById("weather-widget");
       var hazardBox = document.getElementById("hazard-alert");
+
+      // 1. Check fresh 15-minute local cache first so rapid page refreshes never get rate-limited!
+      var staleBackup = null;
       try {
-        var responses = await Promise.all([
-          fetch(
-            "https://api.open-meteo.com/v1/forecast?latitude=42.67575&longitude=-78.537713&current=temperature_2m,apparent_temperature,snowfall,wind_speed_10m,weather_code&daily=snowfall_sum,wind_gusts_10m_max&hourly=temperature_2m,precipitation,rain,snowfall,wind_gusts_10m,weather_code,visibility&forecast_days=3&temperature_unit=fahrenheit&wind_speed_unit=mph&precipitation_unit=inch&timezone=America%2FNew_York"
-          ),
-          fetchNwsSpotHazards()
-        ]);
-
-        var res = responses[0];
-        var nwsHazards = responses[1];
-        var data = await res.json();
-        var cur = data.current;
-        var codes = {
-          0: "Clear Sky ✨", 1: "Mainly Clear 🌙", 2: "Partly Cloudy ⛅", 3: "Overcast ☁️",
-          45: "Foggy 🌫️", 48: "Freezing / Dense Fog 🌫️", 51: "Light Drizzle 🌧️", 53: "Drizzle 🌧️", 55: "Dense Drizzle 🌧️",
-          56: "Freezing Drizzle 🧊", 57: "Heavy Freezing Drizzle 🧊",
-          61: "Light Rain 🌧️", 63: "Moderate Rain 🌧️", 65: "Heavy Rain 🌧️",
-          66: "Freezing Rain 🧊", 67: "Heavy Freezing Rain 🧊",
-          71: "Light Snow ❄️", 73: "Moderate Snow ❄️", 75: "Heavy Snow ❄️", 77: "Snow Grains ❄️",
-          85: "Snow Showers 🌨️", 86: "Heavy Snow Showers 🌨️"
-        };
-        var desc = codes[cur.weather_code] || "Winter Conditions ❄️";
-        box.innerHTML =
-          "<div>" +
-            "<div class=\"temp-big\">" + Math.round(cur.temperature_2m) + "°F</div>" +
-            "<div><strong>" + desc + "</strong></div>" +
-          "</div>" +
-          "<div>" +
-            "<div><strong>Feels Like:</strong> " + Math.round(cur.apparent_temperature) + "°F</div>" +
-            "<div><strong>Wind:</strong> " + Math.round(cur.wind_speed_10m) + " mph</div>" +
-            "<div><strong>Current Snowfall:</strong> " + cur.snowfall + "\"</div>" +
-          "</div>";
-
-        var snowToday = (data.daily && data.daily.snowfall_sum) ? (data.daily.snowfall_sum[0] || 0) : 0;
-        var snowTomorrow = (data.daily && data.daily.snowfall_sum) ? (data.daily.snowfall_sum[1] || 0) : 0;
-        var gustToday = (data.daily && data.daily.wind_gusts_10m_max) ? (data.daily.wind_gusts_10m_max[0] || 0) : 0;
-        var gustTomorrow = (data.daily && data.daily.wind_gusts_10m_max) ? (data.daily.wind_gusts_10m_max[1] || 0) : 0;
-
-        var rolling48Snow = 0;
-        var rolling48Gust = 0;
-        var rolling48FreezingRain = 0;
-        var todayFreezingRain = 0;
-        var tomorrowFreezingRain = 0;
-        var omHasFog = (cur.weather_code === 45 || cur.weather_code === 48);
-        var omHasDenseFog = (cur.weather_code === 48);
-
-        if (data.hourly && data.hourly.time) {
-          var nowNY = new Date(new Date().toLocaleString("en-US", { timeZone: "America/New_York" }));
-          var pad = function(num) { return String(num).padStart(2, "0"); };
-          var todayStr = nowNY.getFullYear() + "-" + pad(nowNY.getMonth() + 1) + "-" + pad(nowNY.getDate());
-          var tmrwDate = new Date(nowNY);
-          tmrwDate.setDate(tmrwDate.getDate() + 1);
-          var tmrwStr = tmrwDate.getFullYear() + "-" + pad(tmrwDate.getMonth() + 1) + "-" + pad(tmrwDate.getDate());
-          var curHourPrefix = todayStr + "T" + pad(nowNY.getHours());
-
-          var startIdx = data.hourly.time.findIndex(function(t) { return t.indexOf(curHourPrefix) === 0; });
-          if (startIdx < 0) startIdx = 0;
-          var endIdx = Math.min(startIdx + 48, data.hourly.time.length);
-
-          for (var i = 0; i < data.hourly.time.length; i++) {
-            var tStr = data.hourly.time[i];
-            var wCode = data.hourly.weather_code ? data.hourly.weather_code[i] : 0;
-            var tempF = data.hourly.temperature_2m ? data.hourly.temperature_2m[i] : 40;
-            var precip = data.hourly.precipitation ? (data.hourly.precipitation[i] || 0) : 0;
-            var rainAmt = data.hourly.rain ? (data.hourly.rain[i] || 0) : 0;
-            var visFt = data.hourly.visibility ? data.hourly.visibility[i] : 50000;
-
-            var isFreezingCode = (wCode === 56 || wCode === 57 || wCode === 66 || wCode === 67);
-            var isSubfreezingRain = (tempF <= 32 && rainAmt > 0);
-            var hrIce = isFreezingCode ? precip : (isSubfreezingRain ? rainAmt : 0);
-
-            if (tStr.indexOf(todayStr) === 0) todayFreezingRain += hrIce;
-            if (tStr.indexOf(tmrwStr) === 0) tomorrowFreezingRain += hrIce;
-
-            if (i >= startIdx && i < endIdx) {
-              rolling48Snow += (data.hourly.snowfall[i] || 0);
-              if ((data.hourly.wind_gusts_10m[i] || 0) > rolling48Gust) {
-                rolling48Gust = data.hourly.wind_gusts_10m[i];
-              }
-              rolling48FreezingRain += hrIce;
-
-              if (wCode === 45 || wCode === 48) {
-                omHasFog = true;
-                if (wCode === 48 || visFt <= 1320) {
-                  omHasDenseFog = true;
-                }
-              }
+        var rawCache = localStorage.getItem(WEATHER_CACHE_KEY);
+        if (rawCache) {
+          var parsed = JSON.parse(rawCache);
+          if (parsed && parsed.data) {
+            staleBackup = parsed.data;
+            if (Date.now() - parsed.ts < WEATHER_CACHE_TTL_MS) {
+              renderWeatherUI(parsed.data);
+              return;
             }
           }
         }
+      } catch (cacheErr) {}
 
-        var peakIce = Math.max(nwsHazards.iceInches, todayFreezingRain, tomorrowFreezingRain, rolling48FreezingRain);
-        var hasDenseFog = nwsHazards.hasDenseFog || omHasDenseFog;
-        var hasFog = nwsHazards.hasFog || omHasFog;
+      // 2. Try Official National Weather Service first; fall back to Open-Meteo if NWS is slow/down
+      var wxData = null;
+      try {
+        wxData = await fetchFromOfficialNWS();
+      } catch (nwsErr) {
+        try {
+          wxData = await fetchFromOpenMeteoBackup();
+        } catch (omErr) {
+          wxData = staleBackup; // Use last cached reading if user loses cell reception temporarily
+        }
+      }
 
-        var warnings = [];
-        if (peakIce >= 0.10) {
-          warnings.push("Ice accumulation forecast (up to " + peakIce.toFixed(2) + "\" expected within the next 48 hours)");
-        }
-        if (snowToday >= 6 || snowTomorrow >= 6 || rolling48Snow >= 6) {
-          var peakSnow = Math.max(snowToday, snowTomorrow, rolling48Snow).toFixed(1);
-          warnings.push("Heavy snowfall forecast (up to " + peakSnow + "\" expected within the next 48 hours)");
-        }
-        if (gustToday >= 45 || gustTomorrow >= 45 || rolling48Gust >= 45) {
-          var peakGust = Math.round(Math.max(gustToday, gustTomorrow, rolling48Gust));
-          warnings.push("High wind gusts forecast (up to " + peakGust + " mph expected within the next 48 hours)");
-        }
-        if (hasDenseFog) {
-          warnings.push("Dense fog forecast within the next 48 hours (reduced visibility)");
-        } else if (hasFog) {
-          warnings.push("Fog forecast within the next 48 hours");
-        }
-
-        if (warnings.length > 0) {
-          hazardBox.className = "hazard-box warning";
-          hazardBox.innerHTML = "<strong>⚠️ Weather Advisory:</strong> " + warnings.join(" • ") + ". Please check the \"Recent Updates\" tab for any show impacts.";
-        } else {
-          hazardBox.className = "hazard-box safe";
-          hazardBox.innerHTML = "✅ No hazardous weather expected in the next 48 hours";
-        }
-      } catch (e) {
+      if (wxData) {
+        renderWeatherUI(wxData);
+        try {
+          localStorage.setItem(WEATHER_CACHE_KEY, JSON.stringify({ ts: Date.now(), data: wxData }));
+        } catch (saveErr) {}
+      } else {
         box.innerHTML = "<div>Live weather temporarily unavailable — click the National Weather Service button below for current Holland, NY conditions!</div>";
         hazardBox.textContent = "See the National Weather Service forecast below for 48-hour snow, ice, fog, and wind details.";
       }
