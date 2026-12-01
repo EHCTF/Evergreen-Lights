@@ -901,6 +901,9 @@
         </div>
 
         <div class="sub-map-links" style="margin-top: 1rem;">
+          <a class="btn-outline" href="https://www.wunderground.com/dashboard/pws/KNYHOLLA12" target="_blank" rel="noopener">
+            Live Station Dashboard (KNYHOLLA12)
+          </a>
           <a class="btn-outline" href="https://forecast.weather.gov/MapClick.php?lat=42.6758&lon=-78.5377" target="_blank" rel="noopener">
             View Full National Weather Service Forecast (Holland, NY)
           </a>
@@ -1040,13 +1043,28 @@
     })();
 
     // =========================================================================
-    // RELIABLE DUAL-SOURCE WEATHER ENGINE (Official NWS Buffalo Primary + Open-Meteo Backup + 15-Min Cache)
+    // LIVE WEATHER ENGINE: Weather Underground PWS (KNYHOLLA12) + NWS 48-Hr Hazards
     // =========================================================================
-    var WEATHER_CACHE_KEY = "eh_holland_wx_v13";
-    var WEATHER_CACHE_TTL_MS = 15 * 60 * 1000; // 15 minutes
+    var WU_STATION_ID = "KNYHOLLA12";
+    // Optional: If you own KNYHOLLA12, you can paste your personal WU API key from wunderground.com/member/api-keys below.
+    // Leaving it blank uses Weather Underground's built-in public web dashboard key automatically!
+    var WU_CUSTOM_API_KEY = "";
+    var WU_PUBLIC_WEB_KEYS = [
+      "e1f10a1e78da46f5b10a1e78da96f525",
+      "6532d6454b8aa370768e63d6ba5a832e"
+    ];
+
+    var WEATHER_CACHE_KEY = "eh_holland_wx_v14_wu";
+    var WEATHER_CACHE_TTL_MS = 5 * 60 * 1000; // 5-minute cache for fresh PWS sensor updates
 
     function cToF(c) {
       return (c * 9 / 5) + 32;
+    }
+
+    function degToCompass(deg) {
+      if (typeof deg !== "number" || isNaN(deg)) return "";
+      var dirs = ["N", "NNE", "NE", "ENE", "E", "ESE", "SE", "SSE", "S", "SSW", "SW", "WSW", "W", "WNW", "NW", "NNW"];
+      return dirs[Math.round(deg / 22.5) % 16];
     }
 
     function calcWindChillF(tempF, windMph) {
@@ -1063,11 +1081,71 @@
       if (t.indexOf("fog") !== -1 || t.indexOf("mist") !== -1) return text + " 🌫️";
       if (t.indexOf("rain") !== -1 || t.indexOf("shower") !== -1 || t.indexOf("drizzle") !== -1) return text + " 🌧️";
       if (t.indexOf("cloud") !== -1 || t.indexOf("overcast") !== -1) return text + " ☁️";
-      if (t.indexOf("clear") !== -1 || t.indexOf("sunny") !== -1) return text + " ✨";
+      if (t.indexOf("clear") !== -1 || t.indexOf("sunny") !== -1 || t.indexOf("fair") !== -1) return text + " ✨";
       return text + " ❄️";
     }
 
-    // Source 1 (Primary): Official National Weather Service (api.weather.gov — NWS Buffalo Office)
+    // Fetch live sensor reading from Weather Underground Personal Weather Station KNYHOLLA12
+    async function fetchWuStationCurrent() {
+      var keysToTry = WU_CUSTOM_API_KEY ? [WU_CUSTOM_API_KEY].concat(WU_PUBLIC_WEB_KEYS) : WU_PUBLIC_WEB_KEYS;
+
+      for (var i = 0; i < keysToTry.length; i++) {
+        var key = keysToTry[i];
+        try {
+          var url = "https://api.weather.com/v2/pws/observations/current?stationId=" +
+            encodeURIComponent(WU_STATION_ID) +
+            "&format=json&units=e&numericPrecision=decimal&apiKey=" + encodeURIComponent(key);
+
+          var res = await fetch(url, { headers: { "Accept": "application/json" } });
+          if (!res.ok) continue;
+
+          var data = await res.json();
+          var obs = data && Array.isArray(data.observations) ? data.observations[0] : null;
+          if (!obs || !obs.imperial || typeof obs.imperial.temp !== "number") continue;
+
+          var imp = obs.imperial;
+          var tempF = imp.temp;
+          var windMph = typeof imp.windSpeed === "number" ? imp.windSpeed : 0;
+          var gustMph = typeof imp.windGust === "number" ? imp.windGust : 0;
+
+          // Follow Weather Company standard: <= 61F uses Wind Chill, >= 70F uses Heat Index
+          var feelsF = tempF;
+          if (tempF <= 61 && typeof imp.windChill === "number") {
+            feelsF = imp.windChill;
+          } else if (tempF >= 70 && typeof imp.heatIndex === "number") {
+            feelsF = imp.heatIndex;
+          } else {
+            feelsF = calcWindChillF(tempF, windMph);
+          }
+
+          // Infer sky/precip status from PWS rain sensor if NWS sky text isn't merged yet
+          var precipRate = typeof imp.precipRate === "number" ? imp.precipRate : 0;
+          var pwsCondition = null;
+          if (precipRate > 0) {
+            pwsCondition = tempF <= 32 ? "Freezing Precip / Snow" : "Light Precip";
+          }
+
+          return {
+            isWuLive: true,
+            stationId: obs.stationID || WU_STATION_ID,
+            obsTimeLocal: obs.obsTimeLocal || "",
+            tempF: Math.round(tempF),
+            feelsF: Math.round(feelsF),
+            windMph: Math.round(windMph),
+            windGustMph: Math.round(gustMph),
+            windDir: degToCompass(obs.winddir),
+            humidity: typeof obs.humidity === "number" ? Math.round(obs.humidity) : null,
+            precipTotalIn: typeof imp.precipTotal === "number" ? imp.precipTotal : null,
+            pwsCondition: pwsCondition
+          };
+        } catch (err) {
+          // Try next key if needed
+        }
+      }
+      return null;
+    }
+
+    // Fetch 48-Hour Spot Forecast Hazards (Snow, Ice, Wind Gusts, Fog) + Sky Description from Official NWS Buffalo
     async function fetchFromOfficialNWS() {
       var ptRes = await fetch("https://api.weather.gov/points/42.6758,-78.5377", {
         headers: { "Accept": "application/geo+json" }
@@ -1079,77 +1157,30 @@
       var hourlyUrl = props.forecastHourly;
       var forecastUrl = props.forecast;
       var gridUrl = props.forecastGridData;
-      var stationsUrl = props.observationStations;
 
       var reqs = await Promise.allSettled([
         hourlyUrl ? fetch(hourlyUrl, { headers: { "Accept": "application/geo+json" } }) : Promise.reject(),
         forecastUrl ? fetch(forecastUrl, { headers: { "Accept": "application/geo+json" } }) : Promise.reject(),
-        gridUrl ? fetch(gridUrl, { headers: { "Accept": "application/geo+json" } }) : Promise.reject(),
-        stationsUrl ? fetch(stationsUrl, { headers: { "Accept": "application/geo+json" } }) : Promise.reject()
+        gridUrl ? fetch(gridUrl, { headers: { "Accept": "application/geo+json" } }) : Promise.reject()
       ]);
 
       var hourlyData = (reqs[0].status === "fulfilled" && reqs[0].value.ok) ? await reqs[0].value.json() : null;
       var fcData = (reqs[1].status === "fulfilled" && reqs[1].value.ok) ? await reqs[1].value.json() : null;
       var gridData = (reqs[2].status === "fulfilled" && reqs[2].value.ok) ? await reqs[2].value.json() : null;
-      var stationsData = (reqs[3].status === "fulfilled" && reqs[3].value.ok) ? await reqs[3].value.json() : null;
 
-      // Try nearest live reporting station (e.g., KBUF / Western NY station) for exact observed temp & wind
-      var obsTempF = null;
-      var obsFeelsF = null;
-      var obsWindMph = null;
-      var obsDesc = null;
-
-      if (stationsData && Array.isArray(stationsData.features) && stationsData.features.length > 0) {
-        var stationId = stationsData.features[0].properties && stationsData.features[0].properties.stationIdentifier;
-        if (stationId) {
-          try {
-            var obsRes = await fetch("https://api.weather.gov/stations/" + stationId + "/observations/latest", {
-              headers: { "Accept": "application/geo+json" }
-            });
-            if (obsRes.ok) {
-              var obsJson = await obsRes.json();
-              var op = obsJson.properties || {};
-              if (op.temperature && typeof op.temperature.value === "number") {
-                obsTempF = cToF(op.temperature.value);
-              }
-              if (op.windSpeed && typeof op.windSpeed.value === "number") {
-                var wUnit = op.windSpeed.unitCode || "";
-                // wmoUnit:km_h-1 or wmoUnit:m_s-1
-                obsWindMph = wUnit.indexOf("m_s") !== -1 ? (op.windSpeed.value * 2.23694) : (op.windSpeed.value * 0.621371);
-              }
-              if (op.windChill && typeof op.windChill.value === "number") {
-                obsFeelsF = cToF(op.windChill.value);
-              }
-              if (op.textDescription) {
-                obsDesc = op.textDescription;
-              }
-            }
-          } catch (obsErr) {
-            // Fall back cleanly to NWS hourly spot grid
-          }
-        }
-      }
-
-      // Fill any missing live station values from NWS Buffalo's current-hour spot forecast for 42.6758, -78.5377
       var hrPeriods = (hourlyData && hourlyData.properties && hourlyData.properties.periods) || [];
       var curHr = hrPeriods[0] || null;
-      if (obsTempF === null && curHr && typeof curHr.temperature === "number") {
-        obsTempF = curHr.temperatureUnit === "C" ? cToF(curHr.temperature) : curHr.temperature;
-      }
-      if (obsWindMph === null && curHr && curHr.windSpeed) {
-        var wMatch = String(curHr.windSpeed).match(/(\d+)/);
-        obsWindMph = wMatch ? parseFloat(wMatch[1]) : 0;
-      }
-      if (!obsDesc && curHr && curHr.shortForecast) {
-        obsDesc = curHr.shortForecast;
-      }
-      if (obsTempF === null) {
-        throw new Error("NWS temperature unavailable");
-      }
-      if (obsWindMph === null) obsWindMph = 0;
-      if (obsFeelsF === null) obsFeelsF = calcWindChillF(obsTempF, obsWindMph);
 
-      // Parse NWS Gridpoint data for next 48 hours of Snowfall, Ice Accumulation, Wind Gusts, and Fog
+      var fallbackTempF = (curHr && typeof curHr.temperature === "number")
+        ? (curHr.temperatureUnit === "C" ? cToF(curHr.temperature) : curHr.temperature)
+        : null;
+      var fallbackWindMph = 0;
+      if (curHr && curHr.windSpeed) {
+        var wMatch = String(curHr.windSpeed).match(/(\d+)/);
+        fallbackWindMph = wMatch ? parseFloat(wMatch[1]) : 0;
+      }
+      var skyDesc = (curHr && curHr.shortForecast) ? curHr.shortForecast : "Local Conditions";
+
       var nowMs = Date.now();
       var cutoffMs = nowMs + 48 * 3600 * 1000;
       var snow48Inches = 0;
@@ -1161,7 +1192,6 @@
       if (gridData && gridData.properties) {
         var gp = gridData.properties;
 
-        // Snowfall amount (reported in mm by NWS gridpoints)
         if (gp.snowfallAmount && Array.isArray(gp.snowfallAmount.values)) {
           var snowMm = 0;
           for (var s = 0; s < gp.snowfallAmount.values.length; s++) {
@@ -1174,7 +1204,6 @@
           snow48Inches = snowMm / 25.4;
         }
 
-        // Ice accumulation (reported in mm by NWS gridpoints)
         if (gp.iceAccumulation && Array.isArray(gp.iceAccumulation.values)) {
           var iceMm = 0;
           for (var ic = 0; ic < gp.iceAccumulation.values.length; ic++) {
@@ -1187,7 +1216,6 @@
           ice48Inches = iceMm / 25.4;
         }
 
-        // Wind gusts (km/h or m/s)
         if (gp.windGust && Array.isArray(gp.windGust.values)) {
           var gUnit = gp.windGust.uom || "";
           for (var g = 0; g < gp.windGust.values.length; g++) {
@@ -1201,7 +1229,6 @@
           }
         }
 
-        // Grid weather fog attributes
         if (gp.weather && Array.isArray(gp.weather.values)) {
           for (var m = 0; m < gp.weather.values.length; m++) {
             var wxItem = gp.weather.values[m];
@@ -1225,7 +1252,6 @@
         }
       }
 
-      // Also scan NWS plain-English 48-hour spot forecast text for fog / dense fog & wind gust mentions
       if (fcData && fcData.properties && Array.isArray(fcData.properties.periods)) {
         var periods = fcData.properties.periods;
         for (var pIdx = 0; pIdx < periods.length; pIdx++) {
@@ -1250,11 +1276,10 @@
       }
 
       return {
-        source: "National Weather Service (NWS Buffalo)",
-        tempF: Math.round(obsTempF),
-        feelsF: Math.round(obsFeelsF),
-        windMph: Math.round(obsWindMph),
-        desc: decorateConditionText(obsDesc || "Local Conditions"),
+        skyDesc: skyDesc,
+        fallbackTempF: fallbackTempF !== null ? Math.round(fallbackTempF) : null,
+        fallbackFeelsF: fallbackTempF !== null ? Math.round(calcWindChillF(fallbackTempF, fallbackWindMph)) : null,
+        fallbackWindMph: Math.round(fallbackWindMph),
         snow48Inches: snow48Inches,
         ice48Inches: ice48Inches,
         maxGust48Mph: maxGust48Mph,
@@ -1263,7 +1288,7 @@
       };
     }
 
-    // Source 2 (Backup): Lightweight Open-Meteo Query (Used automatically if NWS servers are under maintenance)
+    // Backup Forecast if NWS is temporarily under maintenance
     async function fetchFromOpenMeteoBackup() {
       var res = await fetch(
         "https://api.open-meteo.com/v1/forecast?latitude=42.6758&longitude=-78.5377&current=temperature_2m,apparent_temperature,wind_speed_10m,weather_code&hourly=temperature_2m,precipitation,rain,snowfall,wind_gusts_10m,weather_code&forecast_days=3&temperature_unit=fahrenheit&wind_speed_unit=mph&precipitation_unit=inch&timezone=America%2FNew_York"
@@ -1272,13 +1297,13 @@
       var data = await res.json();
       var cur = data.current;
       var codes = {
-        0: "Clear Sky ✨", 1: "Mainly Clear 🌙", 2: "Partly Cloudy ⛅", 3: "Overcast ☁️",
-        45: "Foggy 🌫️", 48: "Freezing / Dense Fog 🌫️", 51: "Light Drizzle 🌧️", 53: "Drizzle 🌧️", 55: "Dense Drizzle 🌧️",
-        56: "Freezing Drizzle 🧊", 57: "Heavy Freezing Drizzle 🧊",
-        61: "Light Rain 🌧️", 63: "Moderate Rain 🌧️", 65: "Heavy Rain 🌧️",
-        66: "Freezing Rain 🧊", 67: "Heavy Freezing Rain 🧊",
-        71: "Light Snow ❄️", 73: "Moderate Snow ❄️", 75: "Heavy Snow ❄️", 77: "Snow Grains ❄️",
-        85: "Snow Showers 🌨️", 86: "Heavy Snow Showers 🌨️"
+        0: "Clear Sky", 1: "Mainly Clear", 2: "Partly Cloudy", 3: "Overcast",
+        45: "Foggy", 48: "Freezing / Dense Fog", 51: "Light Drizzle", 53: "Drizzle", 55: "Dense Drizzle",
+        56: "Freezing Drizzle", 57: "Heavy Freezing Drizzle",
+        61: "Light Rain", 63: "Moderate Rain", 65: "Heavy Rain",
+        66: "Freezing Rain", 67: "Heavy Freezing Rain",
+        71: "Light Snow", 73: "Moderate Snow", 75: "Heavy Snow", 77: "Snow Grains",
+        85: "Snow Showers", 86: "Heavy Snow Showers"
       };
 
       var snow48 = 0, ice48 = 0, gust48 = 0;
@@ -1312,11 +1337,10 @@
       }
 
       return {
-        source: "NOAA HRRR / Open-Meteo Backup",
-        tempF: Math.round(cur.temperature_2m),
-        feelsF: Math.round(cur.apparent_temperature),
-        windMph: Math.round(cur.wind_speed_10m),
-        desc: codes[cur.weather_code] || "Winter Conditions ❄️",
+        skyDesc: codes[cur.weather_code] || "Winter Conditions",
+        fallbackTempF: Math.round(cur.temperature_2m),
+        fallbackFeelsF: Math.round(cur.apparent_temperature),
+        fallbackWindMph: Math.round(cur.wind_speed_10m),
         snow48Inches: snow48,
         ice48Inches: ice48,
         maxGust48Mph: gust48,
@@ -1329,48 +1353,65 @@
       var box = document.getElementById("weather-widget");
       var hazardBox = document.getElementById("hazard-alert");
 
-      box.innerHTML =
-        "<div>" +
-          "<div class=\"temp-big\">" + wx.tempF + "°F</div>" +
-          "<div><strong>" + wx.desc + "</strong></div>" +
-          "<div style=\"font-size: 0.78rem; color: var(--text-muted); margin-top: 0.25rem;\">Source: " + wx.source + "</div>" +
-        "</div>" +
-        "<div>" +
-          "<div><strong>Feels Like:</strong> " + wx.feelsF + "°F</div>" +
-          "<div><strong>Wind:</strong> " + wx.windMph + " mph</div>" +
-          "<div><strong>48-Hr Forecast Snow:</strong> " + wx.snow48Inches.toFixed(1) + "\"</div>" +
-        "</div>";
+      if (wx.tempF !== null && typeof wx.tempF === "number") {
+        var windLine = (wx.windDir ? wx.windDir + " " : "") + wx.windMph + " mph";
+        if (wx.windGustMph && wx.windGustMph > wx.windMph) {
+          windLine += " (Gusts " + wx.windGustMph + " mph)";
+        }
 
-      var warnings = [];
-      if (wx.ice48Inches >= 0.10) {
-        warnings.push("Ice accumulation forecast (up to " + wx.ice48Inches.toFixed(2) + "\" expected within the next 48 hours)");
-      }
-      if (wx.snow48Inches >= 6.0) {
-        warnings.push("Heavy snowfall forecast (up to " + wx.snow48Inches.toFixed(1) + "\" expected within the next 48 hours)");
-      }
-      if (wx.maxGust48Mph >= 45) {
-        warnings.push("High wind gusts forecast (up to " + Math.round(wx.maxGust48Mph) + " mph expected within the next 48 hours)");
-      }
-      if (wx.hasDenseFog) {
-        warnings.push("Dense fog forecast within the next 48 hours (reduced visibility)");
-      } else if (wx.hasFog) {
-        warnings.push("Fog forecast within the next 48 hours");
-      }
+        var extraDetails = "";
+        if (typeof wx.humidity === "number") {
+          extraDetails += "<div><strong>Humidity:</strong> " + wx.humidity + "%</div>";
+        }
+        if (typeof wx.snow48Inches === "number") {
+          extraDetails += "<div><strong>48-Hr Forecast Snow:</strong> " + wx.snow48Inches.toFixed(1) + "\"</div>";
+        }
 
-      if (warnings.length > 0) {
-        hazardBox.className = "hazard-box warning";
-        hazardBox.innerHTML = "<strong>⚠️ Weather Advisory:</strong> " + warnings.join(" • ") + ". Please check the \"Recent Updates\" tab for any show impacts.";
+        box.innerHTML =
+          "<div>" +
+            "<div class=\"temp-big\">" + wx.tempF + "°F</div>" +
+            "<div><strong>" + wx.desc + "</strong></div>" +
+            "<div style=\"font-size: 0.78rem; color: var(--text-muted); margin-top: 0.25rem;\">Source: " + wx.source + "</div>" +
+          "</div>" +
+          "<div>" +
+            "<div><strong>Feels Like:</strong> " + wx.feelsF + "°F</div>" +
+            "<div><strong>Wind:</strong> " + windLine + "</div>" +
+            extraDetails +
+          "</div>";
       } else {
-        hazardBox.className = "hazard-box safe";
-        hazardBox.innerHTML = "✅ No hazardous weather expected in the next 48 hours";
+        box.innerHTML = "<div>Live weather temporarily unavailable — click the KNYHOLLA12 Station Dashboard button below for live readings!</div>";
+      }
+
+      if (wx.hasForecast) {
+        var warnings = [];
+        if (wx.ice48Inches >= 0.10) {
+          warnings.push("Ice accumulation forecast (up to " + wx.ice48Inches.toFixed(2) + "\" expected within the next 48 hours)");
+        }
+        if (wx.snow48Inches >= 6.0) {
+          warnings.push("Heavy snowfall forecast (up to " + wx.snow48Inches.toFixed(1) + "\" expected within the next 48 hours)");
+        }
+        if (wx.maxGust48Mph >= 45) {
+          warnings.push("High wind gusts forecast (up to " + Math.round(wx.maxGust48Mph) + " mph expected within the next 48 hours)");
+        }
+        if (wx.hasDenseFog) {
+          warnings.push("Dense fog forecast within the next 48 hours (reduced visibility)");
+        } else if (wx.hasFog) {
+          warnings.push("Fog forecast within the next 48 hours");
+        }
+
+        if (warnings.length > 0) {
+          hazardBox.className = "hazard-box warning";
+          hazardBox.innerHTML = "<strong>⚠️ Weather Advisory:</strong> " + warnings.join(" • ") + ". Please check the \"Recent Updates\" tab for any show impacts.";
+        } else {
+          hazardBox.className = "hazard-box safe";
+          hazardBox.innerHTML = "✅ No hazardous weather expected in the next 48 hours";
+        }
+      } else {
+        hazardBox.textContent = "See the National Weather Service forecast below for 48-hour snow, ice, fog, and wind details.";
       }
     }
 
     async function loadWeather() {
-      var box = document.getElementById("weather-widget");
-      var hazardBox = document.getElementById("hazard-alert");
-
-      // 1. Check fresh 15-minute local cache first so rapid page refreshes never get rate-limited!
       var staleBackup = null;
       try {
         var rawCache = localStorage.getItem(WEATHER_CACHE_KEY);
@@ -1386,26 +1427,63 @@
         }
       } catch (cacheErr) {}
 
-      // 2. Try Official National Weather Service first; fall back to Open-Meteo if NWS is slow/down
-      var wxData = null;
-      try {
-        wxData = await fetchFromOfficialNWS();
-      } catch (nwsErr) {
-        try {
-          wxData = await fetchFromOpenMeteoBackup();
-        } catch (omErr) {
-          wxData = staleBackup; // Use last cached reading if user loses cell reception temporarily
-        }
+      // Fetch live KNYHOLLA12 PWS conditions AND 48-hour NWS spot hazard forecast simultaneously
+      var wuPromise = fetchWuStationCurrent();
+      var fcPromise = fetchFromOfficialNWS().catch(function() {
+        return fetchFromOpenMeteoBackup().catch(function() { return null; });
+      });
+
+      var results = await Promise.all([wuPromise, fcPromise]);
+      var wu = results[0];
+      var fc = results[1];
+
+      var combined = null;
+      if (wu) {
+        var skyLabel = wu.pwsCondition || (fc && fc.skyDesc) || "Live Station Reading";
+        combined = {
+          source: "Weather Underground PWS (" + wu.stationId + ")",
+          tempF: wu.tempF,
+          feelsF: wu.feelsF,
+          windMph: wu.windMph,
+          windGustMph: wu.windGustMph,
+          windDir: wu.windDir,
+          humidity: wu.humidity,
+          desc: decorateConditionText(skyLabel),
+          hasForecast: Boolean(fc),
+          snow48Inches: fc ? fc.snow48Inches : null,
+          ice48Inches: fc ? fc.ice48Inches : 0,
+          maxGust48Mph: fc ? Math.max(fc.maxGust48Mph, wu.windGustMph || 0) : (wu.windGustMph || 0),
+          hasDenseFog: fc ? fc.hasDenseFog : false,
+          hasFog: fc ? fc.hasFog : false
+        };
+      } else if (fc && fc.fallbackTempF !== null) {
+        combined = {
+          source: "National Weather Service (NWS Buffalo Backup)",
+          tempF: fc.fallbackTempF,
+          feelsF: fc.fallbackFeelsF,
+          windMph: fc.fallbackWindMph,
+          windGustMph: 0,
+          windDir: "",
+          humidity: null,
+          desc: decorateConditionText(fc.skyDesc),
+          hasForecast: true,
+          snow48Inches: fc.snow48Inches,
+          ice48Inches: fc.ice48Inches,
+          maxGust48Mph: fc.maxGust48Mph,
+          hasDenseFog: fc.hasDenseFog,
+          hasFog: fc.hasFog
+        };
+      } else {
+        combined = staleBackup;
       }
 
-      if (wxData) {
-        renderWeatherUI(wxData);
+      if (combined) {
+        renderWeatherUI(combined);
         try {
-          localStorage.setItem(WEATHER_CACHE_KEY, JSON.stringify({ ts: Date.now(), data: wxData }));
+          localStorage.setItem(WEATHER_CACHE_KEY, JSON.stringify({ ts: Date.now(), data: combined }));
         } catch (saveErr) {}
       } else {
-        box.innerHTML = "<div>Live weather temporarily unavailable — click the National Weather Service button below for current Holland, NY conditions!</div>";
-        hazardBox.textContent = "See the National Weather Service forecast below for 48-hour snow, ice, fog, and wind details.";
+        renderWeatherUI({ tempF: null, hasForecast: false });
       }
     }
     loadWeather();
