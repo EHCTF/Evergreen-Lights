@@ -378,14 +378,67 @@
 
     #yr-all:checked ~ .year-filters label[for="yr-all"],
     #yr-2025:checked ~ .year-filters label[for="yr-2025"],
-    #yr-2024:checked ~ .year-filters label[for="yr-2024"] {
+    #yr-2024:checked ~ .year-filters label[for="yr-2024"],
+    #yr-2023:checked ~ .year-filters label[for="yr-2023"],
+    #yr-2022:checked ~ .year-filters label[for="yr-2022"],
+    #yr-2021:checked ~ .year-filters label[for="yr-2021"],
+    #yr-2020:checked ~ .year-filters label[for="yr-2020"],
+    #yr-2019:checked ~ .year-filters label[for="yr-2019"] {
       background: var(--gold);
       color: #07131d;
       border-color: var(--gold);
     }
 
-    #yr-2025:checked ~ .year-2024 { display: none; }
-    #yr-2024:checked ~ .year-2025 { display: none; }
+    #yr-2025:checked ~ .year-card:not(.year-2025),
+    #yr-2024:checked ~ .year-card:not(.year-2024),
+    #yr-2023:checked ~ .year-card:not(.year-2023),
+    #yr-2022:checked ~ .year-card:not(.year-2022),
+    #yr-2021:checked ~ .year-card:not(.year-2021),
+    #yr-2020:checked ~ .year-card:not(.year-2020),
+    #yr-2019:checked ~ .year-card:not(.year-2019) {
+      display: none;
+    }
+
+    /* Past Display Photo Grids */
+    .year-photos {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+      gap: 1rem;
+      margin-top: 1.25rem;
+    }
+
+    .year-photos.single-photo {
+      grid-template-columns: minmax(0, 680px);
+      justify-content: center;
+    }
+
+    .photo-card {
+      display: block;
+      background: #061018;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+      text-decoration: none;
+      transition: transform 0.2s ease, border-color 0.2s ease;
+    }
+
+    .photo-card:hover {
+      transform: translateY(-2px);
+      border-color: var(--gold);
+    }
+
+    .photo-card img {
+      width: 100%;
+      aspect-ratio: 4 / 3;
+      object-fit: cover;
+      display: block;
+    }
+
+    .year-photos.single-photo .photo-card img {
+      aspect-ratio: auto;
+      max-height: 480px;
+      object-fit: contain;
+    }
 
     /* Update & Weather Badges */
     .date-badge {
@@ -601,18 +654,28 @@
       <input type="radio" name="yr-filter" id="yr-all" class="tab-radio" checked />
       <input type="radio" name="yr-filter" id="yr-2025" class="tab-radio" />
       <input type="radio" name="yr-filter" id="yr-2024" class="tab-radio" />
+      <input type="radio" name="yr-filter" id="yr-2023" class="tab-radio" />
+      <input type="radio" name="yr-filter" id="yr-2022" class="tab-radio" />
+      <input type="radio" name="yr-filter" id="yr-2021" class="tab-radio" />
+      <input type="radio" name="yr-filter" id="yr-2020" class="tab-radio" />
+      <input type="radio" name="yr-filter" id="yr-2019" class="tab-radio" />
 
       <div class="year-filters">
         <label for="yr-all" class="year-btn">All Years</label>
         <label for="yr-2025" class="year-btn">2025 Show</label>
         <label for="yr-2024" class="year-btn">2024 Inaugural Show</label>
+        <label for="yr-2023" class="year-btn">2023</label>
+        <label for="yr-2022" class="year-btn">2022</label>
+        <label for="yr-2021" class="year-btn">2021</label>
+        <label for="yr-2020" class="year-btn">2020</label>
+        <label for="yr-2019" class="year-btn">2019</label>
       </div>
 
       <!-- 2025 SHOW CARD -->
-      <div class="card year-2025">
+      <div class="card year-card year-2025">
         <span class="date-badge">2025 Season</span>
-        <h2>🚁 2025 Light Show Aerial Drone Short</h2>
-        <p style="color: var(--text-muted);">Check out a bird's-eye drone view of our 2025 holiday light display!</p>
+        <h2>🚁 2025 Light Show &amp; Photos</h2>
+        <p style="color: var(--text-muted);">Check out a bird's-eye drone view and photos from our 2025 holiday light display!</p>
 
         <div class="video-short-wrapper">
           <iframe
@@ -624,18 +687,33 @@
           </iframe>
         </div>
 
-        <p style="text-align: center;">
+        <p style="text-align: center; margin-bottom: 1.25rem;">
           <a class="btn-outline" style="display:inline-block;" href="https://www.youtube.com/shorts/2fNAevmS1yo" target="_blank" rel="noopener">
             ▶ Watch Directly on YouTube
           </a>
         </p>
+
+        <div class="year-photos">
+          <a class="photo-card" href="2025-1.jpeg" target="_blank" rel="noopener">
+            <img src="2025-1.jpeg" alt="2025 Christmas Light Show Photo 1" loading="lazy" onerror="tryAltExt(this)" />
+          </a>
+          <a class="photo-card" href="2025-2.jpeg" target="_blank" rel="noopener">
+            <img src="2025-2.jpeg" alt="2025 Christmas Light Show Photo 2" loading="lazy" onerror="tryAltExt(this)" />
+          </a>
+          <a class="photo-card" href="2025-3.jpeg" target="_blank" rel="noopener">
+            <img src="2025-3.jpeg" alt="2025 Christmas Light Show Photo 3" loading="lazy" onerror="tryAltExt(this)" />
+          </a>
+          <a class="photo-card" href="2025-4.jpeg" target="_blank" rel="noopener">
+            <img src="2025-4.jpeg" alt="2025 Christmas Light Show Photo 4" loading="lazy" onerror="tryAltExt(this)" />
+          </a>
+        </div>
       </div>
 
       <!-- 2024 SHOW CARD -->
-      <div class="card year-2024">
+      <div class="card year-card year-2024">
         <span class="date-badge">2024 Season • Where It Officially Started</span>
-        <h2>🎄 2024 Full Light Show</h2>
-        <p style="color: var(--text-muted);">Our very first official light show season in 2024! Press play below to watch the full synchronized show.</p>
+        <h2>🎄 2024 Full Light Show &amp; Photos</h2>
+        <p style="color: var(--text-muted);">Our very first official music-synchronized light show season in 2024! Press play below to watch the full show and browse snapshots from the display.</p>
 
         <div class="video-16x9">
           <iframe
@@ -647,11 +725,97 @@
           </iframe>
         </div>
 
-        <p style="text-align: center;">
+        <p style="text-align: center; margin-bottom: 1.25rem;">
           <a class="btn-outline" style="display:inline-block;" href="https://www.youtube.com/watch?v=WPeKCprLpvk&list=RDWPeKCprLpvk&start_radio=1" target="_blank" rel="noopener">
             ▶ Watch Directly on YouTube
           </a>
         </p>
+
+        <div class="year-photos">
+          <a class="photo-card" href="2024-1.jpeg" target="_blank" rel="noopener">
+            <img src="2024-1.jpeg" alt="2024 Inaugural Light Show Photo 1" loading="lazy" onerror="tryAltExt(this)" />
+          </a>
+          <a class="photo-card" href="2024-2.jpeg" target="_blank" rel="noopener">
+            <img src="2024-2.jpeg" alt="2024 Inaugural Light Show Photo 2" loading="lazy" onerror="tryAltExt(this)" />
+          </a>
+          <a class="photo-card" href="2024-3.jpeg" target="_blank" rel="noopener">
+            <img src="2024-3.jpeg" alt="2024 Inaugural Light Show Photo 3" loading="lazy" onerror="tryAltExt(this)" />
+          </a>
+        </div>
+      </div>
+
+      <!-- 2023 DISPLAY CARD -->
+      <div class="card year-card year-2023">
+        <span class="date-badge">2023 Season</span>
+        <h2>✨ 2023 Holiday Light Display</h2>
+        <p style="color: var(--text-muted);">A look back at our 2023 holiday display on Vermont Hill Road!</p>
+
+        <div class="year-photos single-photo">
+          <a class="photo-card" href="2023.jpeg" target="_blank" rel="noopener">
+            <img src="2023.jpeg" alt="2023 Holiday Light Display" loading="lazy" onerror="tryAltExt(this)" />
+          </a>
+        </div>
+      </div>
+
+      <!-- 2022 DISPLAY CARD -->
+      <div class="card year-card year-2022">
+        <span class="date-badge">2022 Season</span>
+        <h2>✨ 2022 Holiday Light Display</h2>
+        <p style="color: var(--text-muted);">Snapshots from our 2022 holiday light display!</p>
+
+        <div class="year-photos">
+          <a class="photo-card" href="2022-1.jpeg" target="_blank" rel="noopener">
+            <img src="2022-1.jpeg" alt="2022 Holiday Light Display Photo 1" loading="lazy" onerror="tryAltExt(this)" />
+          </a>
+          <a class="photo-card" href="2022-2.jpeg" target="_blank" rel="noopener">
+            <img src="2022-2.jpeg" alt="2022 Holiday Light Display Photo 2" loading="lazy" onerror="tryAltExt(this)" />
+          </a>
+        </div>
+      </div>
+
+      <!-- 2021 DISPLAY CARD -->
+      <div class="card year-card year-2021">
+        <span class="date-badge">2021 Season</span>
+        <h2>✨ 2021 Holiday Light Display</h2>
+        <p style="color: var(--text-muted);">Snapshots from our 2021 holiday light display!</p>
+
+        <div class="year-photos">
+          <a class="photo-card" href="2021-1.jpeg" target="_blank" rel="noopener">
+            <img src="2021-1.jpeg" alt="2021 Holiday Light Display Photo 1" loading="lazy" onerror="tryAltExt(this)" />
+          </a>
+          <a class="photo-card" href="2021-2.jpeg" target="_blank" rel="noopener">
+            <img src="2021-2.jpeg" alt="2021 Holiday Light Display Photo 2" loading="lazy" onerror="tryAltExt(this)" />
+          </a>
+        </div>
+      </div>
+
+      <!-- 2020 DISPLAY CARD -->
+      <div class="card year-card year-2020">
+        <span class="date-badge">2020 Season</span>
+        <h2>✨ 2020 Holiday Light Display</h2>
+        <p style="color: var(--text-muted);">Snapshots from our 2020 holiday light display!</p>
+
+        <div class="year-photos">
+          <a class="photo-card" href="2020-1.jpeg" target="_blank" rel="noopener">
+            <img src="2020-1.jpeg" alt="2020 Holiday Light Display Photo 1" loading="lazy" onerror="tryAltExt(this)" />
+          </a>
+          <a class="photo-card" href="2020-2.jpeg" target="_blank" rel="noopener">
+            <img src="2020-2.jpeg" alt="2020 Holiday Light Display Photo 2" loading="lazy" onerror="tryAltExt(this)" />
+          </a>
+        </div>
+      </div>
+
+      <!-- 2019 DISPLAY CARD -->
+      <div class="card year-card year-2019">
+        <span class="date-badge">2019 Season • Display Expansion Year</span>
+        <h2>✨ 2019 Holiday Light Display</h2>
+        <p style="color: var(--text-muted);">A look back at 2019—the year our family display was greatly expanded!</p>
+
+        <div class="year-photos single-photo">
+          <a class="photo-card" href="2019.PNG" target="_blank" rel="noopener">
+            <img src="2019.PNG" alt="2019 Holiday Light Display" loading="lazy" onerror="tryAltExt(this)" />
+          </a>
+        </div>
       </div>
     </section>
 
@@ -774,6 +938,22 @@
   </footer>
 
   <script>
+    // Smart case/extension fallback in case a photo was saved as .JPG, .JPEG, .jpg, or .png on GitHub
+    function tryAltExt(img) {
+      var exts = [".jpeg", ".JPEG", ".jpg", ".JPG", ".png", ".PNG"];
+      var idx = parseInt(img.getAttribute("data-ext-idx") || "0", 10);
+      if (idx >= exts.length) return;
+      var orig = img.getAttribute("data-orig-src") || img.getAttribute("src");
+      img.setAttribute("data-orig-src", orig);
+      img.setAttribute("data-ext-idx", String(idx + 1));
+      var base = orig.replace(/\.[^.]+$/, "");
+      var nextSrc = base + exts[idx];
+      img.src = nextSrc;
+      if (img.parentElement && img.parentElement.tagName === "A") {
+        img.parentElement.href = nextSrc;
+      }
+    }
+
     // Optional Google Sheet CSV link for remote phone updates:
     var LIVE_UPDATES_CSV_URL = "";
 
