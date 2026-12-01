@@ -607,7 +607,7 @@
     <div id="live-status" class="status-pill">🎄 Season Runs Nov 27 – Jan 1 • 5:00 PM – 9:00 PM</div>
     <h1>Evergreen Hills Christmas Light Display</h1>
     <p class="subtitle">
-      Welcome to our 3rd annual family-run synchronized holiday light show in Holland, NY, featuring over 30 minutes of music and thousands of lights! Pull up, enjoy the lights, and celebrate the season!
+      Welcome to our 3rd annual family-run synchronized holiday light show in Holland, NY, featuring nearly 55 minutes of music and thousands of lights! Pull up, enjoy the lights, and celebrate the season!
     </p>
   </header>
 
@@ -860,18 +860,22 @@
 
     <!-- ================= TAB 3: RECENT UPDATES ================= -->
     <section id="updates" class="tab-section">
+      <!-- Live remote updates from Google Sheets OR GitHub Issues load automatically at the top here -->
       <div id="live-sheet-updates"></div>
 
-      <div class="card update-red">
-        <span class="date-badge">November 27th, 2026</span>
-        <h3>⚠️ Icy Weather Impact Operations</h3>
-        <p>Freezing rain on Thanksgiving slowed down final prep for opening night (11/27). While the show will be operational tonight, final light prep and synchronization will be completed over the weekend. We apologize for the slight weather delay!</p>
-      </div>
+      <!-- Default built-in posts (you can hide these anytime via a 'clear' row in your Google Sheet) -->
+      <div id="default-updates">
+        <div class="card update-red">
+          <span class="date-badge">November 27th, 2026</span>
+          <h3>⚠️ Icy Weather Impact Operations</h3>
+          <p>Freezing rain on Thanksgiving slowed down final prep for opening night (11/27). While the show will be operational tonight, final light prep and synchronization will be completed over the weekend. We apologize for the slight weather delay!</p>
+        </div>
 
-      <div class="card update-green">
-        <span class="date-badge">November 25th, 2026</span>
-        <h3>🎅 Getting Ready for Opening Night (Nov 27)!</h3>
-        <p>We are putting the finishing touches on this year's display!! Opening night is Friday, November 27th from 5:00 PM to 9:00 PM. Tune your FM radio to 88.1 for the full experience!</p>
+        <div class="card update-green">
+          <span class="date-badge">November 25th, 2026</span>
+          <h3>🎅 Getting Ready for Opening Night (Nov 27)!</h3>
+          <p>We are putting the finishing touches on this year's display!! Opening night is Friday, November 27th from 5:00 PM to 9:00 PM. Tune your FM radio to 88.1 for the full experience!</p>
+        </div>
       </div>
     </section>
 
@@ -996,8 +1000,16 @@
       }
     }
 
-    // Optional Google Sheet CSV link for remote phone updates:
+    // =========================================================================
+    // REMOTE UPDATES SETTINGS (Control Recent Updates & Current Show Status from your phone!)
+    // Option A (Google Sheets): Paste your "Publish to web -> CSV" Google Sheet URL inside quotes below:
     var LIVE_UPDATES_CSV_URL = "";
+
+    // Option B (GitHub Mobile App Issues — Auto-detected from your *.github.io address!):
+    // Create an Issue in your repository labeled "update-green", "update-red", "status-green", or "status-red".
+    // Only Issues posted by the repository owner are shown so visitors cannot post fake updates!
+    var GITHUB_REPO_OVERRIDE = ""; // Optional: "your-username/your-repo-name" if using a custom domain
+    // =========================================================================
 
     // Upgrade Directions link to Apple Maps automatically on iPhone/iPad/Mac
     (function setupSmartDirections() {
@@ -1487,6 +1499,231 @@
       }
     }
     loadWeather();
+
+    // =========================================================================
+    // REMOTE UPDATES ENGINE (Supports Google Sheets CSV + GitHub Mobile Issues)
+    // =========================================================================
+    function escapeHtmlSafe(str) {
+      var div = document.createElement("div");
+      div.textContent = str || "";
+      return div.innerHTML;
+    }
+
+    function parseCsvSafe(text) {
+      var rows = [];
+      var row = [];
+      var cell = "";
+      var inQuotes = false;
+      var LF = String.fromCharCode(10);
+      var CR = String.fromCharCode(13);
+
+      for (var i = 0; i < text.length; i++) {
+        var c = text[i];
+        var next = text[i + 1];
+        if (inQuotes) {
+          if (c === '"' && next === '"') {
+            cell += '"';
+            i++;
+          } else if (c === '"') {
+            inQuotes = false;
+          } else {
+            cell += c;
+          }
+        } else {
+          if (c === '"') {
+            inQuotes = true;
+          } else if (c === ",") {
+            row.push(cell.trim());
+            cell = "";
+          } else if (c === LF || (c === CR && next === LF) || c === CR) {
+            if (c === CR && next === LF) i++;
+            row.push(cell.trim());
+            rows.push(row);
+            row = [];
+            cell = "";
+          } else {
+            cell += c;
+          }
+        }
+      }
+      if (cell.length > 0 || row.length > 0) {
+        row.push(cell.trim());
+        rows.push(row);
+      }
+      return rows;
+    }
+
+    function applyCurrentShowStatus(messageText, isWarning, customDateText) {
+      var msgEl = document.getElementById("status-message");
+      var boxEl = document.getElementById("status-report-box");
+      var dateEl = document.getElementById("current-date-label");
+      if (msgEl && messageText) {
+        msgEl.textContent = messageText;
+      }
+      if (dateEl && customDateText) {
+        dateEl.textContent = customDateText;
+      }
+      if (boxEl) {
+        if (isWarning) {
+          boxEl.classList.add("warning");
+        } else {
+          boxEl.classList.remove("warning");
+        }
+      }
+    }
+
+    // 1. Load from Published Google Sheet CSV (if LIVE_UPDATES_CSV_URL is filled in)
+    async function loadGoogleSheetUpdates() {
+      if (!LIVE_UPDATES_CSV_URL) return "";
+      try {
+        var sep = LIVE_UPDATES_CSV_URL.indexOf("?") === -1 ? "?" : "&";
+        var res = await fetch(LIVE_UPDATES_CSV_URL + sep + "_t=" + Date.now(), { cache: "no-store" });
+        if (!res.ok) return "";
+        var csvText = await res.text();
+        var rows = parseCsvSafe(csvText);
+        if (rows.length < 2) return "";
+
+        var cardsHtml = "";
+        var statusUpdated = false;
+
+        // Read from bottom row up so newest rows added at the bottom of the Sheet appear first!
+        for (var i = rows.length - 1; i >= 1; i--) {
+          var r = rows[i];
+          var colType = (r[0] || "").toLowerCase();
+          var colDate = r[1] || "";
+          var colTitle = r[2] || "";
+          var colMsg = r[3] || "";
+
+          if (!colType && !colTitle && !colMsg) continue;
+
+          // Allow hiding the built-in Nov 25 / Nov 27 hardcoded cards if user types "hide-defaults" in Type
+          if (colType === "hide-defaults" || colType === "clear-defaults") {
+            var defBox = document.getElementById("default-updates");
+            if (defBox) defBox.style.display = "none";
+            continue;
+          }
+
+          // Update Current Show Status box (Type = "status-green" or "status-red" or "status")
+          if (colType.indexOf("status") === 0) {
+            if (!statusUpdated && (colMsg || colTitle)) {
+              var isRedStatus = colType.indexOf("red") !== -1 || colType.indexOf("warn") !== -1 || colTitle.toLowerCase().indexOf("red") !== -1;
+              applyCurrentShowStatus(colMsg || colTitle, isRedStatus, colDate || "");
+              statusUpdated = true;
+            }
+            continue;
+          }
+
+          // Otherwise render as a Recent Updates card ("green" / "update-green" or "red" / "update-red")
+          if (!colTitle && !colMsg) continue;
+          var cardClass = (colType.indexOf("red") !== -1 || colType.indexOf("warn") !== -1) ? "update-red" : "update-green";
+          cardsHtml +=
+            "<div class=\"card " + cardClass + "\">" +
+              (colDate ? "<span class=\"date-badge\">" + escapeHtmlSafe(colDate) + "</span>" : "") +
+              (colTitle ? "<h3>" + escapeHtmlSafe(colTitle) + "</h3>" : "") +
+              (colMsg ? "<p>" + escapeHtmlSafe(colMsg) + "</p>" : "") +
+            "</div>";
+        }
+        return cardsHtml;
+      } catch (err) {
+        return "";
+      }
+    }
+
+    // 2. Load from GitHub Issues automatically (Zero-config if hosted on username.github.io/repo!)
+    function detectGitHubRepo() {
+      if (GITHUB_REPO_OVERRIDE) return GITHUB_REPO_OVERRIDE;
+      var host = window.location.hostname || "";
+      var pathParts = (window.location.pathname || "").split("/").filter(Boolean);
+      if (host.indexOf(".github.io") !== -1) {
+        var owner = host.split(".")[0];
+        var repo = pathParts.length > 0 ? pathParts[0] : (owner + ".github.io");
+        return owner + "/" + repo;
+      }
+      return "";
+    }
+
+    async function loadGitHubIssueUpdates() {
+      var repoSlug = detectGitHubRepo();
+      if (!repoSlug) return "";
+      var ownerLogin = repoSlug.split("/")[0].toLowerCase();
+
+      try {
+        var apiUrl = "https://api.github.com/repos/" + repoSlug + "/issues?state=open&per_page=25";
+        var res = await fetch(apiUrl, { headers: { "Accept": "application/vnd.github+json" } });
+        if (!res.ok) return "";
+        var issues = await res.json();
+        if (!Array.isArray(issues)) return "";
+
+        var cardsHtml = "";
+        var statusSet = false;
+
+        for (var i = 0; i < issues.length; i++) {
+          var issue = issues[i];
+          if (issue.pull_request) continue;
+
+          // Security check: Only display posts created by the repository owner / collaborators!
+          var author = (issue.user && issue.user.login ? issue.user.login : "").toLowerCase();
+          var assoc = issue.author_association || "";
+          var isTrusted = (author === ownerLogin) || assoc === "OWNER" || assoc === "MEMBER" || assoc === "COLLABORATOR";
+          if (!isTrusted) continue;
+
+          var labels = (issue.labels || []).map(function(l) { return (l.name || "").toLowerCase(); });
+          var title = issue.title || "";
+          var body = issue.body || "";
+
+          // Also support simple bracket tags in the Issue Title so labels aren't even required!
+          // e.g. "[STATUS GREEN] Driveway is cleared" or "[RED] High Winds Tonight" or "[GREEN] Synchronization Complete!"
+          var upperTitle = title.toUpperCase();
+          var isStatus = labels.indexOf("status") !== -1 || labels.indexOf("status-green") !== -1 || labels.indexOf("status-red") !== -1 || upperTitle.indexOf("[STATUS") === 0;
+          var isRed = labels.indexOf("red") !== -1 || labels.indexOf("update-red") !== -1 || labels.indexOf("status-red") !== -1 || upperTitle.indexOf("[RED]") === 0 || upperTitle.indexOf("[STATUS RED]") === 0 || upperTitle.indexOf("[STATUS-RED]") === 0;
+          var isGreen = labels.indexOf("green") !== -1 || labels.indexOf("update-green") !== -1 || labels.indexOf("status-green") !== -1 || upperTitle.indexOf("[GREEN]") === 0 || upperTitle.indexOf("[STATUS GREEN]") === 0 || upperTitle.indexOf("[STATUS-GREEN]") === 0;
+
+          if (!isStatus && !isRed && !isGreen) continue;
+
+          // Strip the bracket prefix from the displayed title
+          var cleanTitle = title.replace(/^\[(STATUS[-\s]*RED|STATUS[-\s]*GREEN|STATUS|RED|GREEN)\]\s*/i, "").trim();
+
+          if (isStatus) {
+            if (!statusSet) {
+              var statusText = cleanTitle || body.trim();
+              applyCurrentShowStatus(statusText, isRed, "");
+              statusSet = true;
+            }
+            continue;
+          }
+
+          var createdDate = issue.created_at ? new Date(issue.created_at) : new Date();
+          var dateFormatted = createdDate.toLocaleDateString("en-US", {
+            timeZone: "America/New_York",
+            month: "long",
+            day: "numeric",
+            year: "numeric"
+          });
+
+          var cardClass = isRed ? "update-red" : "update-green";
+          cardsHtml +=
+            "<div class=\"card " + cardClass + "\">" +
+              "<span class=\"date-badge\">" + escapeHtmlSafe(dateFormatted) + "</span>" +
+              (cleanTitle ? "<h3>" + escapeHtmlSafe(cleanTitle) + "</h3>" : "") +
+              (body ? "<p>" + escapeHtmlSafe(body) + "</p>" : "") +
+            "</div>";
+        }
+        return cardsHtml;
+      } catch (err) {
+        return "";
+      }
+    }
+
+    async function loadAllRemoteUpdates() {
+      var container = document.getElementById("live-sheet-updates");
+      if (!container) return;
+      var results = await Promise.all([loadGoogleSheetUpdates(), loadGitHubIssueUpdates()]);
+      var combinedHtml = (results[0] || "") + (results[1] || "");
+      if (combinedHtml) {
+        container.innerHTML = combinedHtml;
+      }
+    }
+    loadAllRemoteUpdates();
   </script>
 </body>
 </html>
