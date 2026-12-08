@@ -1,0 +1,1828 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Evergreen Hills Christmas Light Display | Holland, NY</title>
+  <style>
+    :root {
+      --bg-dark: #07131d;
+      --bg-card: #102332;
+      --bg-card-alt: #152d40;
+      --red: #d62828;
+      --red-hover: #b81d1d;
+      --green: #2a9d8f;
+      --gold: #f4c430;
+      --text-light: #f8f9fa;
+      --text-muted: #b8c7d4;
+      --border: rgba(255, 255, 255, 0.12);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: radial-gradient(circle at top, #132e42 0%, var(--bg-dark) 65%);
+      color: var(--text-light);
+      line-height: 1.6;
+      min-height: 100vh;
+    }
+
+    /* Pure-CSS Tab Switching Fallback via Radio Inputs (Works even before JS runs!) */
+    .tab-radio {
+      position: absolute;
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    /* Festive String Lights Top Border */
+    .light-strand {
+      display: flex;
+      justify-content: space-around;
+      padding: 8px 0 12px;
+      background: #040b11;
+      overflow: hidden;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .bulb {
+      width: 12px;
+      height: 18px;
+      border-radius: 50%;
+      animation: twinkle 1.8s infinite alternate;
+    }
+    .bulb:nth-child(4n+1) { background: #ff4d4d; box-shadow: 0 0 10px #ff4d4d; animation-delay: 0s; }
+    .bulb:nth-child(4n+2) { background: #4dff88; box-shadow: 0 0 10px #4dff88; animation-delay: 0.4s; }
+    .bulb:nth-child(4n+3) { background: #ffd24d; box-shadow: 0 0 10px #ffd24d; animation-delay: 0.8s; }
+    .bulb:nth-child(4n+4) { background: #4db8ff; box-shadow: 0 0 10px #4db8ff; animation-delay: 1.2s; }
+
+    @keyframes twinkle {
+      0% { opacity: 0.45; transform: scale(0.92); }
+      100% { opacity: 1; transform: scale(1.08); }
+    }
+
+    /* Hero Header */
+    header {
+      text-align: center;
+      padding: 2.5rem 1.25rem 1.75rem;
+      max-width: 950px;
+      margin: 0 auto;
+    }
+
+    .status-pill {
+      display: inline-block;
+      padding: 0.35rem 0.9rem;
+      border-radius: 999px;
+      font-size: 0.88rem;
+      font-weight: 700;
+      margin-bottom: 1rem;
+      background: rgba(244, 196, 48, 0.15);
+      color: var(--gold);
+      border: 1px solid rgba(244, 196, 48, 0.4);
+    }
+
+    h1 {
+      font-size: clamp(2rem, 5vw, 3.1rem);
+      line-height: 1.15;
+      margin-bottom: 0.6rem;
+      color: #ffffff;
+      text-shadow: 0 2px 15px rgba(244, 196, 48, 0.25);
+    }
+
+    .subtitle {
+      font-size: 1.1rem;
+      color: var(--text-muted);
+      max-width: 720px;
+      margin: 0 auto 1.25rem;
+    }
+
+    /* Navigation Tabs */
+    nav {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      background: rgba(7, 19, 29, 0.92);
+      backdrop-filter: blur(8px);
+      border-top: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+      padding: 0.6rem 0.75rem;
+    }
+
+    .nav-tabs {
+      display: flex;
+      gap: 0.5rem;
+      max-width: 1000px;
+      margin: 0 auto;
+      overflow-x: auto;
+      justify-content: flex-start;
+      scrollbar-width: none;
+    }
+    .nav-tabs::-webkit-scrollbar { display: none; }
+
+    @media (min-width: 760px) {
+      .nav-tabs { justify-content: center; }
+    }
+
+    .tab-btn {
+      display: inline-block;
+      user-select: none;
+      background: transparent;
+      color: var(--text-muted);
+      border: 1px solid var(--border);
+      padding: 0.55rem 1rem;
+      border-radius: 999px;
+      cursor: pointer;
+      font-size: 0.95rem;
+      font-weight: 600;
+      white-space: nowrap;
+      transition: all 0.2s ease;
+    }
+
+    .tab-btn:hover {
+      color: #fff;
+      border-color: rgba(255, 255, 255, 0.35);
+    }
+
+    /* Active Tab Button Highlight via Pure CSS */
+    #tab-home:checked ~ nav label[for="tab-home"],
+    #tab-gallery:checked ~ nav label[for="tab-gallery"],
+    #tab-updates:checked ~ nav label[for="tab-updates"],
+    #tab-weather:checked ~ nav label[for="tab-weather"],
+    #tab-about:checked ~ nav label[for="tab-about"],
+    #tab-awards:checked ~ nav label[for="tab-awards"] {
+      background: var(--red);
+      color: #fff;
+      border-color: var(--red);
+      box-shadow: 0 4px 12px rgba(214, 40, 40, 0.4);
+    }
+
+    /* Main Content Container */
+    main {
+      max-width: 1000px;
+      margin: 0 auto;
+      padding: 2rem 1.25rem 4rem;
+    }
+
+    .tab-section {
+      display: none;
+      animation: fadeIn 0.25s ease;
+    }
+
+    /* Active Tab Content Display via Pure CSS */
+    #tab-home:checked ~ main #home,
+    #tab-gallery:checked ~ main #gallery,
+    #tab-updates:checked ~ main #updates,
+    #tab-weather:checked ~ main #weather,
+    #tab-about:checked ~ main #about,
+    #tab-awards:checked ~ main #awards {
+      display: block;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Cards & Grids */
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 1.5rem;
+      margin-bottom: 1.5rem;
+    }
+
+    /* Frameless Home Screen Aesthetic Photos */
+    .home-photo-banner {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 1.25rem;
+      margin-bottom: 1.5rem;
+    }
+
+    .home-photo-banner a {
+      display: block;
+      border-radius: 16px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.35);
+      transition: transform 0.25s ease, border-color 0.25s ease;
+    }
+
+    .home-photo-banner a:hover {
+      transform: translateY(-2px);
+      border-color: rgba(244, 196, 48, 0.55);
+    }
+
+    .home-photo-banner img {
+      width: 100%;
+      aspect-ratio: 16 / 10;
+      object-fit: cover;
+      display: block;
+    }
+
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 1.5rem;
+      margin-bottom: 1.5rem;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
+    }
+
+    /* Green & Red Styled Update Cards (Matches Weather Boxes) */
+    .card.update-green {
+      background: rgba(42, 157, 143, 0.16);
+      border-color: rgba(42, 157, 143, 0.55);
+    }
+
+    .card.update-green p {
+      color: #d8fff8;
+    }
+
+    .card.update-red {
+      background: rgba(214, 40, 40, 0.22);
+      border-color: rgba(244, 196, 48, 0.75);
+    }
+
+    .card.update-red p {
+      color: #fff3cd;
+    }
+
+    .update-photo-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 1rem;
+      margin-top: 1rem;
+    }
+
+    .update-photo-link {
+      display: block;
+      margin-top: 1rem;
+      max-width: 480px;
+      border-radius: 12px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      background: #061018;
+      transition: transform 0.2s ease, border-color 0.2s ease;
+    }
+
+    .update-photo-grid .update-photo-link {
+      margin-top: 0;
+      max-width: none;
+    }
+
+    .update-photo-link:hover {
+      transform: translateY(-2px);
+      border-color: var(--gold);
+    }
+
+    .update-photo-link img {
+      width: 100%;
+      max-height: 460px;
+      object-fit: contain;
+      display: block;
+    }
+
+    .update-photo-grid .update-photo-link img {
+      aspect-ratio: 4 / 3;
+      max-height: 360px;
+      object-fit: cover;
+    }
+
+    .card h2 {
+      color: var(--gold);
+      font-size: 1.4rem;
+      margin-bottom: 0.75rem;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .card h3 {
+      color: #fff;
+      font-size: 1.15rem;
+      margin-bottom: 0.4rem;
+    }
+
+    .highlight-list {
+      list-style: none;
+      margin-top: 0.75rem;
+    }
+
+    .highlight-list li {
+      padding: 0.55rem 0;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .highlight-list li:last-child {
+      border-bottom: none;
+    }
+
+    .radio-highlight {
+      color: var(--gold);
+      font-weight: 800;
+      font-size: 1.05rem;
+    }
+
+    /* Buttons */
+    .btn-primary {
+      display: inline-block;
+      width: 100%;
+      text-align: center;
+      background: var(--red);
+      color: #ffffff;
+      font-weight: 700;
+      font-size: 1.02rem;
+      padding: 0.9rem 1.2rem;
+      border-radius: 12px;
+      text-decoration: none;
+      border: none;
+      cursor: pointer;
+      transition: background 0.2s ease, transform 0.1s ease;
+      margin-top: 0.75rem;
+    }
+
+    .btn-primary:hover {
+      background: var(--red-hover);
+      transform: translateY(-1px);
+    }
+
+    .sub-map-links {
+      display: flex;
+      gap: 0.75rem;
+      margin-top: 0.75rem;
+      flex-wrap: wrap;
+    }
+
+    .btn-outline {
+      flex: 1;
+      min-width: 140px;
+      text-align: center;
+      padding: 0.55rem 0.9rem;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--bg-card-alt);
+      color: var(--text-light);
+      text-decoration: none;
+      font-size: 0.9rem;
+      font-weight: 600;
+      transition: all 0.2s ease;
+    }
+
+    .btn-outline:hover {
+      border-color: var(--gold);
+      color: var(--gold);
+    }
+
+    /* Map Embed */
+    .map-frame {
+      width: 100%;
+      height: 320px;
+      border: 0;
+      border-radius: 12px;
+      margin-top: 0.5rem;
+    }
+
+    /* Video Embeds */
+    .video-16x9 {
+      position: relative;
+      width: 100%;
+      padding-bottom: 56.25%;
+      height: 0;
+      border-radius: 12px;
+      overflow: hidden;
+      background: #000;
+      margin: 1rem 0;
+    }
+
+    .video-16x9 iframe {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      border: 0;
+    }
+
+    /* Vertical 9:16 frame for YouTube Shorts */
+    .video-short-wrapper {
+      max-width: 340px;
+      margin: 1rem auto;
+      position: relative;
+      aspect-ratio: 9 / 16;
+      border-radius: 16px;
+      overflow: hidden;
+      background: #000;
+      border: 2px solid var(--border);
+    }
+
+    .video-short-wrapper iframe {
+      width: 100%;
+      height: 100%;
+      border: 0;
+    }
+
+    /* Year Filter Buttons inside Past Shows (Pure CSS + JS) */
+    .year-filters {
+      display: flex;
+      gap: 0.5rem;
+      margin-bottom: 1.5rem;
+      flex-wrap: wrap;
+    }
+
+    .year-btn {
+      display: inline-block;
+      user-select: none;
+      background: var(--bg-card-alt);
+      color: var(--text-light);
+      border: 1px solid var(--border);
+      padding: 0.45rem 1rem;
+      border-radius: 8px;
+      cursor: pointer;
+      font-weight: 600;
+    }
+
+    #yr-all:checked ~ .year-filters label[for="yr-all"],
+    #yr-2025:checked ~ .year-filters label[for="yr-2025"],
+    #yr-2024:checked ~ .year-filters label[for="yr-2024"],
+    #yr-2023:checked ~ .year-filters label[for="yr-2023"],
+    #yr-2022:checked ~ .year-filters label[for="yr-2022"],
+    #yr-2021:checked ~ .year-filters label[for="yr-2021"],
+    #yr-2020:checked ~ .year-filters label[for="yr-2020"],
+    #yr-2019:checked ~ .year-filters label[for="yr-2019"] {
+      background: var(--gold);
+      color: #07131d;
+      border-color: var(--gold);
+    }
+
+    #yr-2025:checked ~ .year-card:not(.year-2025),
+    #yr-2024:checked ~ .year-card:not(.year-2024),
+    #yr-2023:checked ~ .year-card:not(.year-2023),
+    #yr-2022:checked ~ .year-card:not(.year-2022),
+    #yr-2021:checked ~ .year-card:not(.year-2021),
+    #yr-2020:checked ~ .year-card:not(.year-2020),
+    #yr-2019:checked ~ .year-card:not(.year-2019) {
+      display: none;
+    }
+
+    /* Past Display Photo Grids */
+    .year-photos {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+      gap: 1rem;
+      margin-top: 1.25rem;
+    }
+
+    .year-photos.single-photo {
+      grid-template-columns: minmax(0, 680px);
+      justify-content: center;
+    }
+
+    .photo-card {
+      display: block;
+      background: #061018;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+      text-decoration: none;
+      transition: transform 0.2s ease, border-color 0.2s ease;
+    }
+
+    .photo-card:hover {
+      transform: translateY(-2px);
+      border-color: var(--gold);
+    }
+
+    .photo-card img {
+      width: 100%;
+      aspect-ratio: 4 / 3;
+      object-fit: cover;
+      display: block;
+    }
+
+    .year-photos.single-photo .photo-card img {
+      aspect-ratio: auto;
+      max-height: 480px;
+      object-fit: contain;
+    }
+
+    /* Update & Weather Badges */
+    .date-badge {
+      display: inline-block;
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: var(--gold);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      margin-bottom: 0.35rem;
+    }
+
+    .status-report-box {
+      background: rgba(42, 157, 143, 0.16);
+      border: 1px solid rgba(42, 157, 143, 0.5);
+      border-radius: 12px;
+      padding: 1rem 1.2rem;
+      margin-bottom: 0.9rem;
+      font-size: 1.05rem;
+    }
+
+    .status-report-box.warning {
+      background: rgba(214, 40, 40, 0.22);
+      border-color: rgba(244, 196, 48, 0.75);
+      color: #fff3cd;
+    }
+
+    .weather-box {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 1.25rem;
+      align-items: center;
+      justify-content: space-between;
+      background: var(--bg-card-alt);
+      padding: 1.25rem;
+      border-radius: 12px;
+      margin-top: 0.75rem;
+    }
+
+    /* 48-Hour Hazardous Weather Alert Box */
+    .hazard-box {
+      margin-top: 1rem;
+      padding: 0.95rem 1.2rem;
+      border-radius: 12px;
+      font-size: 0.96rem;
+      border: 1px solid var(--border);
+      background: var(--bg-card-alt);
+    }
+
+    .hazard-box.safe {
+      background: rgba(42, 157, 143, 0.15);
+      border-color: rgba(42, 157, 143, 0.5);
+      color: #d8fff8;
+    }
+
+    .hazard-box.warning {
+      background: rgba(214, 40, 40, 0.22);
+      border-color: rgba(244, 196, 48, 0.75);
+      color: #fff3cd;
+    }
+
+    .temp-big {
+      font-size: 2.6rem;
+      font-weight: 800;
+      color: var(--gold);
+    }
+
+    .as-seen-box {
+      background: var(--bg-card-alt);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1rem 1.25rem;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      margin-top: 1.25rem;
+    }
+
+    footer {
+      text-align: center;
+      padding: 2rem 1.25rem;
+      border-top: 1px solid var(--border);
+      color: var(--text-muted);
+      font-size: 0.92rem;
+    }
+
+    .footer-socials {
+      display: flex;
+      justify-content: center;
+      gap: 0.85rem;
+      flex-wrap: wrap;
+      margin: 0.75rem 0 0.5rem;
+    }
+
+    .footer-socials a {
+      display: inline-block;
+      padding: 0.5rem 1.1rem;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--bg-card);
+      color: var(--text-light);
+      text-decoration: none;
+      font-weight: 600;
+      font-size: 0.9rem;
+      transition: all 0.2s ease;
+    }
+
+    .footer-socials a:hover {
+      border-color: var(--gold);
+      color: var(--gold);
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Pure-CSS Tab Controllers (Unbreakable: switches tabs even if JavaScript is blocked!) -->
+  <input type="radio" name="main-tab" id="tab-home" class="tab-radio" checked />
+  <input type="radio" name="main-tab" id="tab-gallery" class="tab-radio" />
+  <input type="radio" name="main-tab" id="tab-updates" class="tab-radio" />
+  <input type="radio" name="main-tab" id="tab-weather" class="tab-radio" />
+  <input type="radio" name="main-tab" id="tab-about" class="tab-radio" />
+  <input type="radio" name="main-tab" id="tab-awards" class="tab-radio" />
+
+  <!-- Twinkling Christmas Lights Top Bar -->
+  <div class="light-strand" aria-hidden="true">
+    <div class="bulb"></div><div class="bulb"></div><div class="bulb"></div><div class="bulb"></div>
+    <div class="bulb"></div><div class="bulb"></div><div class="bulb"></div><div class="bulb"></div>
+    <div class="bulb"></div><div class="bulb"></div><div class="bulb"></div><div class="bulb"></div>
+    <div class="bulb"></div><div class="bulb"></div><div class="bulb"></div><div class="bulb"></div>
+    <div class="bulb"></div><div class="bulb"></div><div class="bulb"></div><div class="bulb"></div>
+  </div>
+
+  <!-- ================= HEADER SECTION ================= -->
+  <header>
+    <div id="live-status" class="status-pill">🎄 Season Runs Nov 27 – Jan 1 • 5:00 PM – 9:00 PM</div>
+    <h1>Evergreen Hills Christmas Light Display</h1>
+    <p class="subtitle">
+      Welcome to our 3rd annual family-run synchronized holiday light show in Holland, NY, featuring nearly 55 minutes of music and thousands of lights! Pull up, enjoy the lights, and celebrate the season!
+    </p>
+  </header>
+
+  <!-- Navigation Bar -->
+  <nav>
+    <div class="nav-tabs">
+      <label for="tab-home" class="tab-btn">📍 Show Info &amp; Map</label>
+      <label for="tab-gallery" class="tab-btn">🎥 Past Shows &amp; Photos</label>
+      <label for="tab-updates" class="tab-btn">📢 Recent Updates</label>
+      <label for="tab-weather" class="tab-btn">❄️ Weather</label>
+      <label for="tab-about" class="tab-btn">👋 About Us</label>
+      <label for="tab-awards" class="tab-btn">🏆 Awards</label>
+    </div>
+  </nav>
+
+  <main>
+
+    <!-- ================= TAB 1: SHOW INFO & DIRECTIONS ================= -->
+    <section id="home" class="tab-section">
+      <div class="home-photo-banner">
+        <a href="front.jpeg" target="_blank" rel="noopener">
+          <img src="front.jpeg" alt="Evergreen Hills Christmas Light Display" onerror="tryAltExt(this)" />
+        </a>
+        <a href="front-1.jpeg" target="_blank" rel="noopener">
+          <img src="front-1.jpeg" alt="Evergreen Hills Christmas Light Display Night View" onerror="tryAltExt(this)" />
+        </a>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <h2>🕒 Show Schedule</h2>
+          <ul class="highlight-list">
+            <li><strong>Dates:</strong> November 27 – January 1</li>
+            <li><strong>Hours:</strong> Daily from 5:00 PM – 9:00 PM</li>
+            <li><strong>Location:</strong> 7586 Vermont Hill Road, Holland, NY 14080</li>
+            <li><strong>Audio:</strong> <span class="radio-highlight">📻 Tune to 88.1 FM</span></li>
+          </ul>
+
+          <a id="smart-dir-btn" class="btn-primary" href="https://www.google.com/maps/dir/?api=1&destination=42.675750,-78.537713&travelmode=driving" target="_blank" rel="noopener">
+            🚗 Get Directions from Current Location (Google Maps &amp; Apple Maps Pin)
+          </a>
+
+          <div class="sub-map-links">
+            <a class="btn-outline" href="https://www.google.com/maps/dir/?api=1&destination=42.675750,-78.537713&travelmode=driving" target="_blank" rel="noopener">
+              Google Maps
+            </a>
+            <a class="btn-outline" href="https://maps.apple.com/?daddr=42.675750,-78.537713&dirflg=d" target="_blank" rel="noopener">
+              Apple Maps
+            </a>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>📌 Viewing Spot</h2>
+          <iframe
+            class="map-frame"
+            loading="lazy"
+            allowfullscreen
+            referrerpolicy="no-referrer-when-downgrade"
+            src="https://maps.google.com/maps?q=42.675750,-78.537713&z=16&output=embed"
+            title="Viewing spot map for 7586 Vermont Hill Road light display">
+          </iframe>
+        </div>
+      </div>
+
+      <!-- Viewing Tips -->
+      <div class="card">
+        <h2>🎅 Viewing Tips</h2>
+        <ul class="highlight-list">
+          <li>
+            <strong>🚗 Driveway Viewing &amp; Headlights:</strong> Feel free to pull off the road into our driveway to enjoy the show. Please be courteous to others and our neighbors by dimming your headlights when viewing.
+          </li>
+          <li>
+            <strong>👋 Wave to Santa Up Front:</strong> Be sure to check out the small steady display of lights at the front of the property where you can wave to Santa!
+          </li>
+        </ul>
+      </div>
+
+    </section>
+
+    <!-- ================= TAB 2: PAST SHOWS, VIDEOS & PHOTOS ================= -->
+    <section id="gallery" class="tab-section">
+      <input type="radio" name="yr-filter" id="yr-all" class="tab-radio" checked />
+      <input type="radio" name="yr-filter" id="yr-2025" class="tab-radio" />
+      <input type="radio" name="yr-filter" id="yr-2024" class="tab-radio" />
+      <input type="radio" name="yr-filter" id="yr-2023" class="tab-radio" />
+      <input type="radio" name="yr-filter" id="yr-2022" class="tab-radio" />
+      <input type="radio" name="yr-filter" id="yr-2021" class="tab-radio" />
+      <input type="radio" name="yr-filter" id="yr-2020" class="tab-radio" />
+      <input type="radio" name="yr-filter" id="yr-2019" class="tab-radio" />
+
+      <div class="year-filters">
+        <label for="yr-all" class="year-btn">All Years</label>
+        <label for="yr-2025" class="year-btn">2025 Show</label>
+        <label for="yr-2024" class="year-btn">2024 Inaugural Show</label>
+        <label for="yr-2023" class="year-btn">2023</label>
+        <label for="yr-2022" class="year-btn">2022</label>
+        <label for="yr-2021" class="year-btn">2021</label>
+        <label for="yr-2020" class="year-btn">2020</label>
+        <label for="yr-2019" class="year-btn">2019</label>
+      </div>
+
+      <!-- 2025 SHOW CARD -->
+      <div class="card year-card year-2025">
+        <span class="date-badge">2025 Season</span>
+        <h2>🚁 2025 Light Show &amp; Photos</h2>
+        <p style="color: var(--text-muted);">Check out a bird's-eye drone view and photos from our 2025 holiday light display!</p>
+
+        <div class="video-short-wrapper">
+          <iframe
+            src="https://www.youtube.com/embed/2fNAevmS1yo"
+            title="2025 Christmas Light Show YouTube Short"
+            referrerpolicy="strict-origin-when-cross-origin"
+            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+            allowfullscreen>
+          </iframe>
+        </div>
+
+        <p style="text-align: center; margin-bottom: 1.25rem;">
+          <a class="btn-outline" style="display:inline-block;" href="https://www.youtube.com/shorts/2fNAevmS1yo" target="_blank" rel="noopener">
+            ▶ Watch Directly on YouTube
+          </a>
+        </p>
+
+        <div class="year-photos">
+          <a class="photo-card" href="2025-1.jpeg" target="_blank" rel="noopener">
+            <img src="2025-1.jpeg" alt="2025 Christmas Light Show Photo 1" loading="lazy" onerror="tryAltExt(this)" />
+          </a>
+          <a class="photo-card" href="2025-2.jpeg" target="_blank" rel="noopener">
+            <img src="2025-2.jpeg" alt="2025 Christmas Light Show Photo 2" loading="lazy" onerror="tryAltExt(this)" />
+          </a>
+          <a class="photo-card" href="2025-3.jpeg" target="_blank" rel="noopener">
+            <img src="2025-3.jpeg" alt="2025 Christmas Light Show Photo 3" loading="lazy" onerror="tryAltExt(this)" />
+          </a>
+          <a class="photo-card" href="2025-4.jpeg" target="_blank" rel="noopener">
+            <img src="2025-4.jpeg" alt="2025 Christmas Light Show Photo 4" loading="lazy" onerror="tryAltExt(this)" />
+          </a>
+        </div>
+      </div>
+
+      <!-- 2024 SHOW CARD -->
+      <div class="card year-card year-2024">
+        <span class="date-badge">2024 Season • Where It Officially Started</span>
+        <h2>🎄 2024 Full Light Show &amp; Photos</h2>
+        <p style="color: var(--text-muted);">Our very first official music-synchronized light show season in 2024! Press play below to watch the full show and browse snapshots from the display.</p>
+
+        <div class="video-16x9">
+          <iframe
+            src="https://www.youtube.com/embed/WPeKCprLpvk"
+            title="2024 Christmas Light Show Video"
+            referrerpolicy="strict-origin-when-cross-origin"
+            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+            allowfullscreen>
+          </iframe>
+        </div>
+
+        <p style="text-align: center; margin-bottom: 1.25rem;">
+          <a class="btn-outline" style="display:inline-block;" href="https://www.youtube.com/watch?v=WPeKCprLpvk&list=RDWPeKCprLpvk&start_radio=1" target="_blank" rel="noopener">
+            ▶ Watch Directly on YouTube
+          </a>
+        </p>
+
+        <div class="year-photos">
+          <a class="photo-card" href="2024-1.jpeg" target="_blank" rel="noopener">
+            <img src="2024-1.jpeg" alt="2024 Inaugural Light Show Photo 1" loading="lazy" onerror="tryAltExt(this)" />
+          </a>
+          <a class="photo-card" href="2024-2.jpeg" target="_blank" rel="noopener">
+            <img src="2024-2.jpeg" alt="2024 Inaugural Light Show Photo 2" loading="lazy" onerror="tryAltExt(this)" />
+          </a>
+          <a class="photo-card" href="2024-3.jpeg" target="_blank" rel="noopener">
+            <img src="2024-3.jpeg" alt="2024 Inaugural Light Show Photo 3" loading="lazy" onerror="tryAltExt(this)" />
+          </a>
+        </div>
+      </div>
+
+      <!-- 2023 DISPLAY CARD -->
+      <div class="card year-card year-2023">
+        <span class="date-badge">2023 Season</span>
+        <h2>✨ 2023 Holiday Light Display</h2>
+        <p style="color: var(--text-muted);">A look back at our 2023 holiday display on Vermont Hill Road!</p>
+
+        <div class="year-photos single-photo">
+          <a class="photo-card" href="2023.jpeg" target="_blank" rel="noopener">
+            <img src="2023.jpeg" alt="2023 Holiday Light Display" loading="lazy" onerror="tryAltExt(this)" />
+          </a>
+        </div>
+      </div>
+
+      <!-- 2022 DISPLAY CARD -->
+      <div class="card year-card year-2022">
+        <span class="date-badge">2022 Season</span>
+        <h2>✨ 2022 Holiday Light Display</h2>
+        <p style="color: var(--text-muted);">Snapshots from our 2022 holiday light display!</p>
+
+        <div class="year-photos">
+          <a class="photo-card" href="2022-1.jpeg" target="_blank" rel="noopener">
+            <img src="2022-1.jpeg" alt="2022 Holiday Light Display Photo 1" loading="lazy" onerror="tryAltExt(this)" />
+          </a>
+          <a class="photo-card" href="2022-2.jpeg" target="_blank" rel="noopener">
+            <img src="2022-2.jpeg" alt="2022 Holiday Light Display Photo 2" loading="lazy" onerror="tryAltExt(this)" />
+          </a>
+        </div>
+      </div>
+
+      <!-- 2021 DISPLAY CARD -->
+      <div class="card year-card year-2021">
+        <span class="date-badge">2021 Season</span>
+        <h2>✨ 2021 Holiday Light Display</h2>
+        <p style="color: var(--text-muted);">Snapshots from our 2021 holiday light display!</p>
+
+        <div class="year-photos">
+          <a class="photo-card" href="2021-1.jpeg" target="_blank" rel="noopener">
+            <img src="2021-1.jpeg" alt="2021 Holiday Light Display Photo 1" loading="lazy" onerror="tryAltExt(this)" />
+          </a>
+          <a class="photo-card" href="2021-2.jpeg" target="_blank" rel="noopener">
+            <img src="2021-2.jpeg" alt="2021 Holiday Light Display Photo 2" loading="lazy" onerror="tryAltExt(this)" />
+          </a>
+        </div>
+      </div>
+
+      <!-- 2020 DISPLAY CARD -->
+      <div class="card year-card year-2020">
+        <span class="date-badge">2020 Season</span>
+        <h2>✨ 2020 Holiday Light Display</h2>
+        <p style="color: var(--text-muted);">Snapshots from our 2020 holiday light display!</p>
+
+        <div class="year-photos">
+          <a class="photo-card" href="2020-1.jpeg" target="_blank" rel="noopener">
+            <img src="2020-1.jpeg" alt="2020 Holiday Light Display Photo 1" loading="lazy" onerror="tryAltExt(this)" />
+          </a>
+          <a class="photo-card" href="2020-2.jpeg" target="_blank" rel="noopener">
+            <img src="2020-2.jpeg" alt="2020 Holiday Light Display Photo 2" loading="lazy" onerror="tryAltExt(this)" />
+          </a>
+        </div>
+      </div>
+
+      <!-- 2019 DISPLAY CARD -->
+      <div class="card year-card year-2019">
+        <span class="date-badge">2019 Season • Display Expansion Year</span>
+        <h2>✨ 2019 Holiday Light Display</h2>
+        <p style="color: var(--text-muted);">A look back at 2019—the year our family display was greatly expanded!</p>
+
+        <div class="year-photos single-photo">
+          <a class="photo-card" href="2019.PNG" target="_blank" rel="noopener">
+            <img src="2019.PNG" alt="2019 Holiday Light Display" loading="lazy" onerror="tryAltExt(this)" />
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= TAB 3: RECENT UPDATES ================= -->
+    <section id="updates" class="tab-section">
+      <!-- Live remote updates from Google Sheets OR GitHub Issues load automatically at the top here -->
+      <div id="live-sheet-updates"></div>
+
+      <!-- Default built-in posts (you can hide these anytime via a 'clear' row in your Google Sheet) -->
+      <div id="default-updates">
+        <div class="card update-red">
+          <span class="date-badge">December 7th, 2026</span>
+          <p>Strong winds overnight Sunday (12/06) caused some pieces of the display to fall over or out of place. We are working on repairs and fixes, but some parts of the display will remain out of action in the short-term.</p>
+          <a class="update-photo-link" href="fallen_tree.jpeg" target="_blank" rel="noopener">
+            <img src="fallen_tree.jpeg" alt="Display pieces knocked out of place by overnight winds" loading="lazy" onerror="tryAltExt(this)" />
+          </a>
+        </div>
+
+        <div class="card update-green">
+          <span class="date-badge">November 28th, 2026</span>
+          <p>Lights impacted by freezing rain have been fixed and delayed synchronization is complete! Enjoy the holiday show through the New Year!</p>
+        </div>
+
+        <div class="card update-red">
+          <span class="date-badge">November 27th, 2026</span>
+          <p>Freezing rain on Thanksgiving slowed down final prep for opening night (11/27). While the show will be operational tonight, final light prep and synchronization will be completed over the weekend. We apologize for the slight weather delay!</p>
+        </div>
+
+        <div class="card update-green">
+          <span class="date-badge">November 12th, 2026</span>
+          <p>Save the Date! This year's display is scheduled to open Friday, November 27th, 2026! We're so excited to get the lights rolling and look forward to seeing you there!</p>
+        </div>
+
+        <div class="card update-green">
+          <span class="date-badge">November 6th, 2026</span>
+          <p>Most of the synchronized display is up and working! That means we've begun decorating the large trees at the front of our house. This static display will eventually feature a six foot tall Santa that you can wave to as you pass by.</p>
+          <div class="update-photo-grid">
+            <a class="update-photo-link" href="Nov 6 1.jpeg" target="_blank" rel="noopener">
+              <img src="Nov 6 1.jpeg" alt="November 6th front tree decorating 1" loading="lazy" onerror="tryAltExt(this)" />
+            </a>
+            <a class="update-photo-link" href="Nov 6 2.jpeg" target="_blank" rel="noopener">
+              <img src="Nov 6 2.jpeg" alt="November 6th front tree decorating 2" loading="lazy" onerror="tryAltExt(this)" />
+            </a>
+          </div>
+        </div>
+
+        <div class="card update-green">
+          <span class="date-badge">October 26th, 2026</span>
+          <p>Lights have begun to go up on our trees! It takes a lot of work to make sure light density is evenly spread throughout the tree, so we take turns holding the ladder or moving the truck lights.</p>
+          <div class="update-photo-grid">
+            <a class="update-photo-link" href="Oct 26 1.jpeg" target="_blank" rel="noopener">
+              <img src="Oct 26 1.jpeg" alt="October 26th tree lighting setup 1" loading="lazy" onerror="tryAltExt(this)" />
+            </a>
+            <a class="update-photo-link" href="Oct 26 2.jpeg" target="_blank" rel="noopener">
+              <img src="Oct 26 2.jpeg" alt="October 26th tree lighting setup 2" loading="lazy" onerror="tryAltExt(this)" />
+            </a>
+          </div>
+        </div>
+
+        <div class="card update-green">
+          <span class="date-badge">October 6th, 2026</span>
+          <p>A new addition to this year's show includes decorating our telephone pole as a candy cane! All red/white lights are commercial grade as well, meaning they are extra bright!</p>
+          <a class="update-photo-link" href="Oct 6.jpeg" target="_blank" rel="noopener">
+            <img src="Oct 6.jpeg" alt="October 6th candy cane telephone pole lights" loading="lazy" onerror="tryAltExt(this)" />
+          </a>
+        </div>
+
+        <div class="card update-green">
+          <span class="date-badge">September 26th, 2026</span>
+          <p>Beautiful fall weather has allowed us to kick start preparation for the 2026 Evergreen Hills Christmas Tree Farm Light Display! In particular, commercial grade lights along the ridge-line and gutters of our home were installed using clips. Only two months until opening night!</p>
+          <div class="update-photo-grid">
+            <a class="update-photo-link" href="Sep 26 1.jpeg" target="_blank" rel="noopener">
+              <img src="Sep 26 1.jpeg" alt="September 26th roofline and gutter light installation 1" loading="lazy" onerror="tryAltExt(this)" />
+            </a>
+            <a class="update-photo-link" href="Sep 26 2.jpeg" target="_blank" rel="noopener">
+              <img src="Sep 26 2.jpeg" alt="September 26th roofline and gutter light installation 2" loading="lazy" onerror="tryAltExt(this)" />
+            </a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= TAB 4: WEATHER ================= -->
+    <section id="weather" class="tab-section">
+      <div class="card">
+        <h2>🌨️ Current Show Status</h2>
+        <div id="status-report-box" class="status-report-box">
+          <strong><span id="current-date-label">Today</span>:</strong>
+          <span id="status-message">Driveway is cleared and operations are normal</span>
+        </div>
+        <p style="color: var(--text-muted); font-size: 0.95rem;">
+          Scheduled to run normal hours (5:00 PM – 9:00 PM). If poor weather conditions impact the light show, updates will be provided under the "Recent Updates" tab.
+        </p>
+      </div>
+
+      <div class="card">
+        <h2>🌡️ Live Weather in Holland, NY</h2>
+        <p style="color: var(--text-muted);">Current local conditions at Vermont Hill Road:</p>
+
+        <div id="weather-widget" class="weather-box">
+          <div>Loading live Holland, NY weather...</div>
+        </div>
+
+        <div id="hazard-alert" class="hazard-box">
+          Checking 48-hour spot forecast for snow, ice, fog &amp; wind...
+        </div>
+
+        <div class="sub-map-links" style="margin-top: 1rem;">
+          <a class="btn-outline" href="https://www.wunderground.com/dashboard/pws/KNYHOLLA12" target="_blank" rel="noopener">
+            Live Station Dashboard (KNYHOLLA12)
+          </a>
+          <a class="btn-outline" href="https://forecast.weather.gov/MapClick.php?lat=42.6758&lon=-78.5377" target="_blank" rel="noopener">
+            View Full National Weather Service Forecast (Holland, NY)
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= TAB 5: ABOUT US ================= -->
+    <section id="about" class="tab-section">
+      <div class="card">
+        <h2>👋 About Our Display</h2>
+        <p style="margin-bottom: 1rem;">
+          Decorating for Christmas has been a tradition for our family in Holland, NY for over two decades! We have had a big steady holiday light display in front of our house since <strong>2005</strong>.
+        </p>
+        <p style="margin-bottom: 1rem;">
+          In <strong>2019</strong>, the display was greatly expanded by the two oldest children in the family, growing larger and brighter each winter until we officially produced our first full music-synchronized light show in <strong>2024</strong>.
+        </p>
+        <p style="color: var(--text-muted);">
+          Now in our third synchronized season, the show features thousands of lights dancing to nearly 55 minutes of holiday music alongside our steady display up front where visitors can still wave to Santa. Thank you for making our family's holiday tradition part of yours!
+        </p>
+
+        <div class="as-seen-box">
+          <div>
+            <span class="date-badge" style="margin-bottom: 0.15rem;">Featured Display</span>
+            <div><strong>🎄 As seen on Christmas Light Finder</strong></div>
+          </div>
+          <a class="btn-outline" style="flex: 0 1 auto;" href="https://www.christmaslightfinder.com/displays/display-details/?id=5429" target="_blank" rel="noopener">
+            View Our Official Listing →
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= TAB 6: AWARDS ================= -->
+    <section id="awards" class="tab-section">
+      <div class="card">
+        <h2>🏆 Awards &amp; Recognition</h2>
+        <p style="color: var(--text-muted); margin-bottom: 1rem;">
+          Local decorating contest awards and community recognition in Holland, NY:
+        </p>
+
+        <ul class="highlight-list">
+          <li>
+            <strong>🏆 2025 — Most Outlandish Home (Home &amp; Business Decorating Contest)</strong><br />
+            <span style="color: var(--text-muted);">Sponsored by the Kiwanis Club of Holland</span>
+          </li>
+          <li>
+            <strong>🏆 2024 — Best Overall Home (Home &amp; Business Decorating Contest)</strong><br />
+            <span style="color: var(--text-muted);">Sponsored by the Kiwanis Club of Holland</span>
+          </li>
+          <li>
+            <strong>🏆 2023 — Best Overall Home (Home &amp; Business Decorating Contest)</strong><br />
+            <span style="color: var(--text-muted);">Sponsored by the Kiwanis Club of Holland</span>
+          </li>
+        </ul>
+      </div>
+    </section>
+
+  </main>
+
+  <footer>
+    <p>🎄 Secondary Show Updates &amp; General Family Farm Info:</p>
+    <div class="footer-socials">
+      <a href="https://www.facebook.com/evergreenhillsxmastrees/" target="_blank" rel="noopener">
+        📘 Facebook (@evergreenhillsxmastrees)
+      </a>
+      <a href="https://www.instagram.com/evergreenhillschristmastrees/" target="_blank" rel="noopener">
+        📸 Instagram (@evergreenhillschristmastrees)
+      </a>
+    </div>
+    <p style="font-size: 0.82rem; margin-top: 0.6rem; opacity: 0.8;">
+      Show Runs Daily 5:00 PM – 9:00 PM (Nov 27 – Jan 1) • Tune to 88.1 FM *(Light display is separate from Christmas tree farm operations)*
+    </p>
+  </footer>
+
+  <script>
+    // Smart case/extension fallback in case a photo was saved as .JPG, .JPEG, .jpg, or .png on GitHub
+    function tryAltExt(img) {
+      var exts = [".jpeg", ".JPEG", ".jpg", ".JPG", ".png", ".PNG"];
+      var idx = parseInt(img.getAttribute("data-ext-idx") || "0", 10);
+      if (idx >= exts.length) return;
+      var orig = img.getAttribute("data-orig-src") || img.getAttribute("src");
+      img.setAttribute("data-orig-src", orig);
+      img.setAttribute("data-ext-idx", String(idx + 1));
+      var base = orig.replace(/\.[^.]+$/, "");
+      var nextSrc = base + exts[idx];
+      img.src = nextSrc;
+      if (img.parentElement && img.parentElement.tagName === "A") {
+        img.parentElement.href = nextSrc;
+      }
+    }
+
+    // =========================================================================
+    // REMOTE UPDATES SETTINGS (Control Recent Updates & Current Show Status from your phone!)
+    // Option A (Google Sheets): Paste your "Publish to web -> CSV" Google Sheet URL inside quotes below:
+    var LIVE_UPDATES_CSV_URL = "";
+
+    // Option B (GitHub Mobile App Issues — Auto-detected from your *.github.io address!):
+    // Create an Issue in your repository labeled "update-green", "update-red", "status-green", or "status-red".
+    // Only Issues posted by the repository owner are shown so visitors cannot post fake updates!
+    var GITHUB_REPO_OVERRIDE = ""; // Optional: "your-username/your-repo-name" if using a custom domain
+    // =========================================================================
+
+    // Upgrade Directions link to Apple Maps automatically on iPhone/iPad/Mac
+    (function setupSmartDirections() {
+      var btn = document.getElementById("smart-dir-btn");
+      var isApple = /iPad|iPhone|iPod|Macintosh/.test(navigator.userAgent) && !window.MSStream;
+      if (btn && isApple) {
+        btn.href = "https://maps.apple.com/?daddr=42.675750,-78.537713&dirflg=d";
+      }
+    })();
+
+    // Populate Today's Date Automatically in Weather -> Current Show Status
+    (function updateCurrentDateLabel() {
+      var dateEl = document.getElementById("current-date-label");
+      if (!dateEl) return;
+      var nowNY = new Date(new Date().toLocaleString("en-US", { timeZone: "America/New_York" }));
+      dateEl.textContent = nowNY.toLocaleDateString("en-US", {
+        month: "long",
+        day: "numeric",
+        year: "numeric"
+      });
+    })();
+
+    // Live Show Status Pill (Checks Eastern Time automatically)
+    (function updateShowStatus() {
+      var pill = document.getElementById("live-status");
+      if (!pill) return;
+      var nowNY = new Date(new Date().toLocaleString("en-US", { timeZone: "America/New_York" }));
+      var month = nowNY.getMonth() + 1;
+      var day = nowNY.getDate();
+      var hour = nowNY.getHours();
+
+      var inSeason = (month === 11 && day >= 27) || (month === 12) || (month === 1 && day === 1);
+      if (inSeason && hour >= 17 && hour < 21) {
+        pill.textContent = "🟢 LIGHTS ARE ON NOW! Tune to 88.1 FM (Until 9:00 PM)";
+        pill.style.background = "rgba(42, 157, 143, 0.25)";
+        pill.style.color = "#6fffe9";
+        pill.style.borderColor = "#2a9d8f";
+      } else if (inSeason) {
+        pill.textContent = "🎄 In Season! Lights Run Daily 5:00 PM – 9:00 PM • Tune to 88.1 FM";
+      } else {
+        pill.textContent = "🎄 Season Runs Daily Nov 27 – Jan 1 • 5:00 PM – 9:00 PM";
+      }
+    })();
+
+    // =========================================================================
+    // LIVE WEATHER ENGINE: Weather Underground PWS (KNYHOLLA12) + NWS 48-Hr Hazards
+    // =========================================================================
+    var WU_STATION_ID = "KNYHOLLA12";
+    // Optional: If you own KNYHOLLA12, you can paste your personal WU API key from wunderground.com/member/api-keys below.
+    // Leaving it blank uses Weather Underground's built-in public web dashboard key automatically!
+    var WU_CUSTOM_API_KEY = "";
+    var WU_PUBLIC_WEB_KEYS = [
+      "e1f10a1e78da46f5b10a1e78da96f525",
+      "6532d6454b8aa370768e63d6ba5a832e"
+    ];
+
+    var WEATHER_CACHE_KEY = "eh_holland_wx_v14_wu";
+    var WEATHER_CACHE_TTL_MS = 5 * 60 * 1000; // 5-minute cache for fresh PWS sensor updates
+
+    function cToF(c) {
+      return (c * 9 / 5) + 32;
+    }
+
+    function degToCompass(deg) {
+      if (typeof deg !== "number" || isNaN(deg)) return "";
+      var dirs = ["N", "NNE", "NE", "ENE", "E", "ESE", "SE", "SSE", "S", "SSW", "SW", "WSW", "W", "WNW", "NW", "NNW"];
+      return dirs[Math.round(deg / 22.5) % 16];
+    }
+
+    function calcWindChillF(tempF, windMph) {
+      if (tempF <= 50 && windMph >= 3) {
+        return 35.74 + (0.6215 * tempF) - (35.75 * Math.pow(windMph, 0.16)) + (0.4275 * tempF * Math.pow(windMph, 0.16));
+      }
+      return tempF;
+    }
+
+    function decorateConditionText(text) {
+      var t = (text || "").toLowerCase();
+      if (t.indexOf("ice") !== -1 || t.indexOf("freezing") !== -1) return text + " 🧊";
+      if (t.indexOf("snow") !== -1 || t.indexOf("flurries") !== -1 || t.indexOf("blizzard") !== -1) return text + " ❄️";
+      if (t.indexOf("fog") !== -1 || t.indexOf("mist") !== -1) return text + " 🌫️";
+      if (t.indexOf("rain") !== -1 || t.indexOf("shower") !== -1 || t.indexOf("drizzle") !== -1) return text + " 🌧️";
+      if (t.indexOf("cloud") !== -1 || t.indexOf("overcast") !== -1) return text + " ☁️";
+      if (t.indexOf("clear") !== -1 || t.indexOf("sunny") !== -1 || t.indexOf("fair") !== -1) return text + " ✨";
+      return text + " ❄️";
+    }
+
+    // Fetch live sensor reading from Weather Underground Personal Weather Station KNYHOLLA12
+    async function fetchWuStationCurrent() {
+      var keysToTry = WU_CUSTOM_API_KEY ? [WU_CUSTOM_API_KEY].concat(WU_PUBLIC_WEB_KEYS) : WU_PUBLIC_WEB_KEYS;
+
+      for (var i = 0; i < keysToTry.length; i++) {
+        var key = keysToTry[i];
+        try {
+          var url = "https://api.weather.com/v2/pws/observations/current?stationId=" +
+            encodeURIComponent(WU_STATION_ID) +
+            "&format=json&units=e&numericPrecision=decimal&apiKey=" + encodeURIComponent(key);
+
+          var res = await fetch(url, { headers: { "Accept": "application/json" } });
+          if (!res.ok) continue;
+
+          var data = await res.json();
+          var obs = data && Array.isArray(data.observations) ? data.observations[0] : null;
+          if (!obs || !obs.imperial || typeof obs.imperial.temp !== "number") continue;
+
+          var imp = obs.imperial;
+          var tempF = imp.temp;
+          var windMph = typeof imp.windSpeed === "number" ? imp.windSpeed : 0;
+          var gustMph = typeof imp.windGust === "number" ? imp.windGust : 0;
+
+          // Follow Weather Company standard: <= 61F uses Wind Chill, >= 70F uses Heat Index
+          var feelsF = tempF;
+          if (tempF <= 61 && typeof imp.windChill === "number") {
+            feelsF = imp.windChill;
+          } else if (tempF >= 70 && typeof imp.heatIndex === "number") {
+            feelsF = imp.heatIndex;
+          } else {
+            feelsF = calcWindChillF(tempF, windMph);
+          }
+
+          // Infer sky/precip status from PWS rain sensor if NWS sky text isn't merged yet
+          var precipRate = typeof imp.precipRate === "number" ? imp.precipRate : 0;
+          var pwsCondition = null;
+          if (precipRate > 0) {
+            pwsCondition = tempF <= 32 ? "Freezing Precip / Snow" : "Light Precip";
+          }
+
+          return {
+            isWuLive: true,
+            stationId: obs.stationID || WU_STATION_ID,
+            obsTimeLocal: obs.obsTimeLocal || "",
+            tempF: Math.round(tempF),
+            feelsF: Math.round(feelsF),
+            windMph: Math.round(windMph),
+            windGustMph: Math.round(gustMph),
+            windDir: degToCompass(obs.winddir),
+            humidity: typeof obs.humidity === "number" ? Math.round(obs.humidity) : null,
+            precipTotalIn: typeof imp.precipTotal === "number" ? imp.precipTotal : null,
+            pwsCondition: pwsCondition
+          };
+        } catch (err) {
+          // Try next key if needed
+        }
+      }
+      return null;
+    }
+
+    // Fetch 48-Hour Spot Forecast Hazards (Snow, Ice, Wind Gusts, Fog) + Sky Description from Official NWS Buffalo
+    async function fetchFromOfficialNWS() {
+      var ptRes = await fetch("https://api.weather.gov/points/42.6758,-78.5377", {
+        headers: { "Accept": "application/geo+json" }
+      });
+      if (!ptRes.ok) throw new Error("NWS points lookup failed");
+      var ptData = await ptRes.json();
+      var props = ptData.properties || {};
+
+      var hourlyUrl = props.forecastHourly;
+      var forecastUrl = props.forecast;
+      var gridUrl = props.forecastGridData;
+
+      var reqs = await Promise.allSettled([
+        hourlyUrl ? fetch(hourlyUrl, { headers: { "Accept": "application/geo+json" } }) : Promise.reject(),
+        forecastUrl ? fetch(forecastUrl, { headers: { "Accept": "application/geo+json" } }) : Promise.reject(),
+        gridUrl ? fetch(gridUrl, { headers: { "Accept": "application/geo+json" } }) : Promise.reject()
+      ]);
+
+      var hourlyData = (reqs[0].status === "fulfilled" && reqs[0].value.ok) ? await reqs[0].value.json() : null;
+      var fcData = (reqs[1].status === "fulfilled" && reqs[1].value.ok) ? await reqs[1].value.json() : null;
+      var gridData = (reqs[2].status === "fulfilled" && reqs[2].value.ok) ? await reqs[2].value.json() : null;
+
+      var hrPeriods = (hourlyData && hourlyData.properties && hourlyData.properties.periods) || [];
+      var curHr = hrPeriods[0] || null;
+
+      var fallbackTempF = (curHr && typeof curHr.temperature === "number")
+        ? (curHr.temperatureUnit === "C" ? cToF(curHr.temperature) : curHr.temperature)
+        : null;
+      var fallbackWindMph = 0;
+      if (curHr && curHr.windSpeed) {
+        var wMatch = String(curHr.windSpeed).match(/(\d+)/);
+        fallbackWindMph = wMatch ? parseFloat(wMatch[1]) : 0;
+      }
+      var skyDesc = (curHr && curHr.shortForecast) ? curHr.shortForecast : "Local Conditions";
+
+      var nowMs = Date.now();
+      var cutoffMs = nowMs + 48 * 3600 * 1000;
+      var snow48Inches = 0;
+      var ice48Inches = 0;
+      var maxGust48Mph = 0;
+      var hasDenseFog = false;
+      var hasFog = false;
+
+      if (gridData && gridData.properties) {
+        var gp = gridData.properties;
+
+        if (gp.snowfallAmount && Array.isArray(gp.snowfallAmount.values)) {
+          var snowMm = 0;
+          for (var s = 0; s < gp.snowfallAmount.values.length; s++) {
+            var sItem = gp.snowfallAmount.values[s];
+            var sStart = Date.parse((sItem.validTime || "").split("/")[0]);
+            if (!isNaN(sStart) && sStart < cutoffMs && sStart >= nowMs - 3 * 3600 * 1000) {
+              snowMm += (sItem.value || 0);
+            }
+          }
+          snow48Inches = snowMm / 25.4;
+        }
+
+        if (gp.iceAccumulation && Array.isArray(gp.iceAccumulation.values)) {
+          var iceMm = 0;
+          for (var ic = 0; ic < gp.iceAccumulation.values.length; ic++) {
+            var icItem = gp.iceAccumulation.values[ic];
+            var icStart = Date.parse((icItem.validTime || "").split("/")[0]);
+            if (!isNaN(icStart) && icStart < cutoffMs && icStart >= nowMs - 3 * 3600 * 1000) {
+              iceMm += (icItem.value || 0);
+            }
+          }
+          ice48Inches = iceMm / 25.4;
+        }
+
+        if (gp.windGust && Array.isArray(gp.windGust.values)) {
+          var gUnit = gp.windGust.uom || "";
+          for (var g = 0; g < gp.windGust.values.length; g++) {
+            var gItem = gp.windGust.values[g];
+            var gStart = Date.parse((gItem.validTime || "").split("/")[0]);
+            if (!isNaN(gStart) && gStart < cutoffMs && gStart >= nowMs - 2 * 3600 * 1000) {
+              var gVal = gItem.value || 0;
+              var gMph = gUnit.indexOf("m_s") !== -1 ? (gVal * 2.23694) : (gVal * 0.621371);
+              if (gMph > maxGust48Mph) maxGust48Mph = gMph;
+            }
+          }
+        }
+
+        if (gp.weather && Array.isArray(gp.weather.values)) {
+          for (var m = 0; m < gp.weather.values.length; m++) {
+            var wxItem = gp.weather.values[m];
+            var wxStart = Date.parse((wxItem.validTime || "").split("/")[0]);
+            if (!isNaN(wxStart) && wxStart < cutoffMs && wxStart >= nowMs - 2 * 3600 * 1000) {
+              var vals = Array.isArray(wxItem.value) ? wxItem.value : [];
+              for (var n = 0; n < vals.length; n++) {
+                var v = vals[n];
+                var wxName = (v.weather || "").toLowerCase();
+                if (wxName.indexOf("fog") !== -1) {
+                  hasFog = true;
+                  var attrs = (v.attributes || []).map(function(a) { return String(a).toLowerCase(); });
+                  var vis = v.visibility && typeof v.visibility.value === "number" ? v.visibility.value : null;
+                  if (attrs.indexOf("dense") !== -1 || (vis !== null && vis <= 400)) {
+                    hasDenseFog = true;
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+
+      if (fcData && fcData.properties && Array.isArray(fcData.properties.periods)) {
+        var periods = fcData.properties.periods;
+        for (var pIdx = 0; pIdx < periods.length; pIdx++) {
+          var p = periods[pIdx];
+          var pStart = Date.parse(p.startTime || "");
+          if (!isNaN(pStart) && pStart < cutoffMs) {
+            var rawTxt = ((p.shortForecast || "") + " " + (p.detailedForecast || "")).toLowerCase();
+            var cleanTxt = " " + rawTxt.replace(/[^a-z0-9]+/g, " ") + " ";
+            if (cleanTxt.indexOf(" dense fog ") !== -1) {
+              hasDenseFog = true;
+              hasFog = true;
+            } else if (cleanTxt.indexOf(" fog ") !== -1) {
+              hasFog = true;
+            }
+            var gustMatch = rawTxt.match(/gusts? as high as (\d+) mph/);
+            if (gustMatch) {
+              var parsedGust = parseFloat(gustMatch[1]);
+              if (parsedGust > maxGust48Mph) maxGust48Mph = parsedGust;
+            }
+          }
+        }
+      }
+
+      return {
+        skyDesc: skyDesc,
+        fallbackTempF: fallbackTempF !== null ? Math.round(fallbackTempF) : null,
+        fallbackFeelsF: fallbackTempF !== null ? Math.round(calcWindChillF(fallbackTempF, fallbackWindMph)) : null,
+        fallbackWindMph: Math.round(fallbackWindMph),
+        snow48Inches: snow48Inches,
+        ice48Inches: ice48Inches,
+        maxGust48Mph: maxGust48Mph,
+        hasDenseFog: hasDenseFog,
+        hasFog: hasFog
+      };
+    }
+
+    // Backup Forecast if NWS is temporarily under maintenance
+    async function fetchFromOpenMeteoBackup() {
+      var res = await fetch(
+        "https://api.open-meteo.com/v1/forecast?latitude=42.6758&longitude=-78.5377&current=temperature_2m,apparent_temperature,wind_speed_10m,weather_code&hourly=temperature_2m,precipitation,rain,snowfall,wind_gusts_10m,weather_code&forecast_days=3&temperature_unit=fahrenheit&wind_speed_unit=mph&precipitation_unit=inch&timezone=America%2FNew_York"
+      );
+      if (!res.ok) throw new Error("Open-Meteo backup failed");
+      var data = await res.json();
+      var cur = data.current;
+      var codes = {
+        0: "Clear Sky", 1: "Mainly Clear", 2: "Partly Cloudy", 3: "Overcast",
+        45: "Foggy", 48: "Freezing / Dense Fog", 51: "Light Drizzle", 53: "Drizzle", 55: "Dense Drizzle",
+        56: "Freezing Drizzle", 57: "Heavy Freezing Drizzle",
+        61: "Light Rain", 63: "Moderate Rain", 65: "Heavy Rain",
+        66: "Freezing Rain", 67: "Heavy Freezing Rain",
+        71: "Light Snow", 73: "Moderate Snow", 75: "Heavy Snow", 77: "Snow Grains",
+        85: "Snow Showers", 86: "Heavy Snow Showers"
+      };
+
+      var snow48 = 0, ice48 = 0, gust48 = 0;
+      var hasFog = (cur.weather_code === 45 || cur.weather_code === 48);
+      var hasDenseFog = (cur.weather_code === 48);
+
+      if (data.hourly && data.hourly.time) {
+        var nowNY = new Date(new Date().toLocaleString("en-US", { timeZone: "America/New_York" }));
+        var pad = function(num) { return String(num).padStart(2, "0"); };
+        var curPrefix = nowNY.getFullYear() + "-" + pad(nowNY.getMonth() + 1) + "-" + pad(nowNY.getDate()) + "T" + pad(nowNY.getHours());
+        var startIdx = data.hourly.time.findIndex(function(t) { return t.indexOf(curPrefix) === 0; });
+        if (startIdx < 0) startIdx = 0;
+        var endIdx = Math.min(startIdx + 48, data.hourly.time.length);
+
+        for (var i = startIdx; i < endIdx; i++) {
+          var wCode = data.hourly.weather_code ? data.hourly.weather_code[i] : 0;
+          var tempF = data.hourly.temperature_2m ? data.hourly.temperature_2m[i] : 40;
+          var precip = data.hourly.precipitation ? (data.hourly.precipitation[i] || 0) : 0;
+          var rainAmt = data.hourly.rain ? (data.hourly.rain[i] || 0) : 0;
+
+          snow48 += (data.hourly.snowfall ? (data.hourly.snowfall[i] || 0) : 0);
+          var g = data.hourly.wind_gusts_10m ? (data.hourly.wind_gusts_10m[i] || 0) : 0;
+          if (g > gust48) gust48 = g;
+
+          if (wCode === 56 || wCode === 57 || wCode === 66 || wCode === 67) ice48 += precip;
+          else if (tempF <= 32 && rainAmt > 0) ice48 += rainAmt;
+
+          if (wCode === 45) hasFog = true;
+          if (wCode === 48) { hasFog = true; hasDenseFog = true; }
+        }
+      }
+
+      return {
+        skyDesc: codes[cur.weather_code] || "Winter Conditions",
+        fallbackTempF: Math.round(cur.temperature_2m),
+        fallbackFeelsF: Math.round(cur.apparent_temperature),
+        fallbackWindMph: Math.round(cur.wind_speed_10m),
+        snow48Inches: snow48,
+        ice48Inches: ice48,
+        maxGust48Mph: gust48,
+        hasDenseFog: hasDenseFog,
+        hasFog: hasFog
+      };
+    }
+
+    function renderWeatherUI(wx) {
+      var box = document.getElementById("weather-widget");
+      var hazardBox = document.getElementById("hazard-alert");
+
+      if (wx.tempF !== null && typeof wx.tempF === "number") {
+        var windLine = (wx.windDir ? wx.windDir + " " : "") + wx.windMph + " mph";
+        if (wx.windGustMph && wx.windGustMph > wx.windMph) {
+          windLine += " (Gusts " + wx.windGustMph + " mph)";
+        }
+
+        var extraDetails = "";
+        if (typeof wx.humidity === "number") {
+          extraDetails += "<div><strong>Humidity:</strong> " + wx.humidity + "%</div>";
+        }
+        if (typeof wx.snow48Inches === "number") {
+          extraDetails += "<div><strong>48-Hr Forecast Snow:</strong> " + wx.snow48Inches.toFixed(1) + "\"</div>";
+        }
+
+        box.innerHTML =
+          "<div>" +
+            "<div class=\"temp-big\">" + wx.tempF + "°F</div>" +
+            "<div><strong>" + wx.desc + "</strong></div>" +
+            "<div style=\"font-size: 0.78rem; color: var(--text-muted); margin-top: 0.25rem;\">Source: " + wx.source + "</div>" +
+          "</div>" +
+          "<div>" +
+            "<div><strong>Feels Like:</strong> " + wx.feelsF + "°F</div>" +
+            "<div><strong>Wind:</strong> " + windLine + "</div>" +
+            extraDetails +
+          "</div>";
+      } else {
+        box.innerHTML = "<div>Live weather temporarily unavailable — click the KNYHOLLA12 Station Dashboard button below for live readings!</div>";
+      }
+
+      if (wx.hasForecast) {
+        var warnings = [];
+        if (wx.ice48Inches >= 0.10) {
+          warnings.push("Ice accumulation forecast (up to " + wx.ice48Inches.toFixed(2) + "\" expected within the next 48 hours)");
+        }
+        if (wx.snow48Inches >= 6.0) {
+          warnings.push("Heavy snowfall forecast (up to " + wx.snow48Inches.toFixed(1) + "\" expected within the next 48 hours)");
+        }
+        if (wx.maxGust48Mph >= 45) {
+          warnings.push("High wind gusts forecast (up to " + Math.round(wx.maxGust48Mph) + " mph expected within the next 48 hours)");
+        }
+        if (wx.hasDenseFog) {
+          warnings.push("Dense fog forecast within the next 48 hours (reduced visibility)");
+        } else if (wx.hasFog) {
+          warnings.push("Fog forecast within the next 48 hours");
+        }
+
+        if (warnings.length > 0) {
+          hazardBox.className = "hazard-box warning";
+          hazardBox.innerHTML = "<strong>⚠️ Weather Advisory:</strong> " + warnings.join(" • ") + ". Please check the \"Recent Updates\" tab for any show impacts.";
+        } else {
+          hazardBox.className = "hazard-box safe";
+          hazardBox.innerHTML = "✅ No hazardous weather expected in the next 48 hours";
+        }
+      } else {
+        hazardBox.textContent = "See the National Weather Service forecast below for 48-hour snow, ice, fog, and wind details.";
+      }
+    }
+
+    async function loadWeather() {
+      var staleBackup = null;
+      try {
+        var rawCache = localStorage.getItem(WEATHER_CACHE_KEY);
+        if (rawCache) {
+          var parsed = JSON.parse(rawCache);
+          if (parsed && parsed.data) {
+            staleBackup = parsed.data;
+            if (Date.now() - parsed.ts < WEATHER_CACHE_TTL_MS) {
+              renderWeatherUI(parsed.data);
+              return;
+            }
+          }
+        }
+      } catch (cacheErr) {}
+
+      // Fetch live KNYHOLLA12 PWS conditions AND 48-hour NWS spot hazard forecast simultaneously
+      var wuPromise = fetchWuStationCurrent();
+      var fcPromise = fetchFromOfficialNWS().catch(function() {
+        return fetchFromOpenMeteoBackup().catch(function() { return null; });
+      });
+
+      var results = await Promise.all([wuPromise, fcPromise]);
+      var wu = results[0];
+      var fc = results[1];
+
+      var combined = null;
+      if (wu) {
+        var skyLabel = wu.pwsCondition || (fc && fc.skyDesc) || "Live Station Reading";
+        combined = {
+          source: "Weather Underground PWS (" + wu.stationId + ")",
+          tempF: wu.tempF,
+          feelsF: wu.feelsF,
+          windMph: wu.windMph,
+          windGustMph: wu.windGustMph,
+          windDir: wu.windDir,
+          humidity: wu.humidity,
+          desc: decorateConditionText(skyLabel),
+          hasForecast: Boolean(fc),
+          snow48Inches: fc ? fc.snow48Inches : null,
+          ice48Inches: fc ? fc.ice48Inches : 0,
+          maxGust48Mph: fc ? Math.max(fc.maxGust48Mph, wu.windGustMph || 0) : (wu.windGustMph || 0),
+          hasDenseFog: fc ? fc.hasDenseFog : false,
+          hasFog: fc ? fc.hasFog : false
+        };
+      } else if (fc && fc.fallbackTempF !== null) {
+        combined = {
+          source: "National Weather Service (NWS Buffalo Backup)",
+          tempF: fc.fallbackTempF,
+          feelsF: fc.fallbackFeelsF,
+          windMph: fc.fallbackWindMph,
+          windGustMph: 0,
+          windDir: "",
+          humidity: null,
+          desc: decorateConditionText(fc.skyDesc),
+          hasForecast: true,
+          snow48Inches: fc.snow48Inches,
+          ice48Inches: fc.ice48Inches,
+          maxGust48Mph: fc.maxGust48Mph,
+          hasDenseFog: fc.hasDenseFog,
+          hasFog: fc.hasFog
+        };
+      } else {
+        combined = staleBackup;
+      }
+
+      if (combined) {
+        renderWeatherUI(combined);
+        try {
+          localStorage.setItem(WEATHER_CACHE_KEY, JSON.stringify({ ts: Date.now(), data: combined }));
+        } catch (saveErr) {}
+      } else {
+        renderWeatherUI({ tempF: null, hasForecast: false });
+      }
+    }
+    loadWeather();
+
+    // =========================================================================
+    // REMOTE UPDATES ENGINE (Supports Google Sheets CSV + GitHub Mobile Issues)
+    // =========================================================================
+    function escapeHtmlSafe(str) {
+      var div = document.createElement("div");
+      div.textContent = str || "";
+      return div.innerHTML;
+    }
+
+    function parseCsvSafe(text) {
+      var rows = [];
+      var row = [];
+      var cell = "";
+      var inQuotes = false;
+      var LF = String.fromCharCode(10);
+      var CR = String.fromCharCode(13);
+
+      for (var i = 0; i < text.length; i++) {
+        var c = text[i];
+        var next = text[i + 1];
+        if (inQuotes) {
+          if (c === '"' && next === '"') {
+            cell += '"';
+            i++;
+          } else if (c === '"') {
+            inQuotes = false;
+          } else {
+            cell += c;
+          }
+        } else {
+          if (c === '"') {
+            inQuotes = true;
+          } else if (c === ",") {
+            row.push(cell.trim());
+            cell = "";
+          } else if (c === LF || (c === CR && next === LF) || c === CR) {
+            if (c === CR && next === LF) i++;
+            row.push(cell.trim());
+            rows.push(row);
+            row = [];
+            cell = "";
+          } else {
+            cell += c;
+          }
+        }
+      }
+      if (cell.length > 0 || row.length > 0) {
+        row.push(cell.trim());
+        rows.push(row);
+      }
+      return rows;
+    }
+
+    function applyCurrentShowStatus(messageText, isWarning, customDateText) {
+      var msgEl = document.getElementById("status-message");
+      var boxEl = document.getElementById("status-report-box");
+      var dateEl = document.getElementById("current-date-label");
+      if (msgEl && messageText) {
+        msgEl.textContent = messageText;
+      }
+      if (dateEl && customDateText) {
+        dateEl.textContent = customDateText;
+      }
+      if (boxEl) {
+        if (isWarning) {
+          boxEl.classList.add("warning");
+        } else {
+          boxEl.classList.remove("warning");
+        }
+      }
+    }
+
+    // 1. Load from Published Google Sheet CSV (if LIVE_UPDATES_CSV_URL is filled in)
+    async function loadGoogleSheetUpdates() {
+      if (!LIVE_UPDATES_CSV_URL) return "";
+      try {
+        var sep = LIVE_UPDATES_CSV_URL.indexOf("?") === -1 ? "?" : "&";
+        var res = await fetch(LIVE_UPDATES_CSV_URL + sep + "_t=" + Date.now(), { cache: "no-store" });
+        if (!res.ok) return "";
+        var csvText = await res.text();
+        var rows = parseCsvSafe(csvText);
+        if (rows.length < 2) return "";
+
+        var cardsHtml = "";
+        var statusUpdated = false;
+
+        // Read from bottom row up so newest rows added at the bottom of the Sheet appear first!
+        for (var i = rows.length - 1; i >= 1; i--) {
+          var r = rows[i];
+          var colType = (r[0] || "").toLowerCase();
+          var colDate = r[1] || "";
+          var colTitle = r[2] || "";
+          var colMsg = r[3] || "";
+
+          if (!colType && !colTitle && !colMsg) continue;
+
+          // Allow hiding the built-in Nov 25 / Nov 27 hardcoded cards if user types "hide-defaults" in Type
+          if (colType === "hide-defaults" || colType === "clear-defaults") {
+            var defBox = document.getElementById("default-updates");
+            if (defBox) defBox.style.display = "none";
+            continue;
+          }
+
+          // Update Current Show Status box (Type = "status-green" or "status-red" or "status")
+          if (colType.indexOf("status") === 0) {
+            if (!statusUpdated && (colMsg || colTitle)) {
+              var isRedStatus = colType.indexOf("red") !== -1 || colType.indexOf("warn") !== -1 || colTitle.toLowerCase().indexOf("red") !== -1;
+              applyCurrentShowStatus(colMsg || colTitle, isRedStatus, colDate || "");
+              statusUpdated = true;
+            }
+            continue;
+          }
+
+          // Otherwise render as a Recent Updates card ("green" / "update-green" or "red" / "update-red")
+          if (!colTitle && !colMsg) continue;
+          var cardClass = (colType.indexOf("red") !== -1 || colType.indexOf("warn") !== -1) ? "update-red" : "update-green";
+          cardsHtml +=
+            "<div class=\"card " + cardClass + "\">" +
+              (colDate ? "<span class=\"date-badge\">" + escapeHtmlSafe(colDate) + "</span>" : "") +
+              (colTitle ? "<h3>" + escapeHtmlSafe(colTitle) + "</h3>" : "") +
+              (colMsg ? "<p>" + escapeHtmlSafe(colMsg) + "</p>" : "") +
+            "</div>";
+        }
+        return cardsHtml;
+      } catch (err) {
+        return "";
+      }
+    }
+
+    // 2. Load from GitHub Issues automatically (Zero-config if hosted on username.github.io/repo!)
+    function detectGitHubRepo() {
+      if (GITHUB_REPO_OVERRIDE) return GITHUB_REPO_OVERRIDE;
+      var host = window.location.hostname || "";
+      var pathParts = (window.location.pathname || "").split("/").filter(Boolean);
+      if (host.indexOf(".github.io") !== -1) {
+        var owner = host.split(".")[0];
+        var repo = pathParts.length > 0 ? pathParts[0] : (owner + ".github.io");
+        return owner + "/" + repo;
+      }
+      return "";
+    }
+
+    async function loadGitHubIssueUpdates() {
+      var repoSlug = detectGitHubRepo();
+      if (!repoSlug) return "";
+      var ownerLogin = repoSlug.split("/")[0].toLowerCase();
+
+      try {
+        var apiUrl = "https://api.github.com/repos/" + repoSlug + "/issues?state=open&per_page=25";
+        var res = await fetch(apiUrl, { headers: { "Accept": "application/vnd.github+json" } });
+        if (!res.ok) return "";
+        var issues = await res.json();
+        if (!Array.isArray(issues)) return "";
+
+        var cardsHtml = "";
+        var statusSet = false;
+
+        for (var i = 0; i < issues.length; i++) {
+          var issue = issues[i];
+          if (issue.pull_request) continue;
+
+          // Security check: Only display posts created by the repository owner / collaborators!
+          var author = (issue.user && issue.user.login ? issue.user.login : "").toLowerCase();
+          var assoc = issue.author_association || "";
+          var isTrusted = (author === ownerLogin) || assoc === "OWNER" || assoc === "MEMBER" || assoc === "COLLABORATOR";
+          if (!isTrusted) continue;
+
+          var labels = (issue.labels || []).map(function(l) { return (l.name || "").toLowerCase(); });
+          var title = issue.title || "";
+          var body = issue.body || "";
+
+          // Also support simple bracket tags in the Issue Title so labels aren't even required!
+          // e.g. "[STATUS GREEN] Driveway is cleared" or "[RED] High Winds Tonight" or "[GREEN] Synchronization Complete!"
+          var upperTitle = title.toUpperCase();
+          var isStatus = labels.indexOf("status") !== -1 || labels.indexOf("status-green") !== -1 || labels.indexOf("status-red") !== -1 || upperTitle.indexOf("[STATUS") === 0;
+          var isRed = labels.indexOf("red") !== -1 || labels.indexOf("update-red") !== -1 || labels.indexOf("status-red") !== -1 || upperTitle.indexOf("[RED]") === 0 || upperTitle.indexOf("[STATUS RED]") === 0 || upperTitle.indexOf("[STATUS-RED]") === 0;
+          var isGreen = labels.indexOf("green") !== -1 || labels.indexOf("update-green") !== -1 || labels.indexOf("status-green") !== -1 || upperTitle.indexOf("[GREEN]") === 0 || upperTitle.indexOf("[STATUS GREEN]") === 0 || upperTitle.indexOf("[STATUS-GREEN]") === 0;
+
+          if (!isStatus && !isRed && !isGreen) continue;
+
+          // Strip the bracket prefix from the displayed title
+          var cleanTitle = title.replace(/^\[(STATUS[-\s]*RED|STATUS[-\s]*GREEN|STATUS|RED|GREEN)\]\s*/i, "").trim();
+
+          if (isStatus) {
+            if (!statusSet) {
+              var statusText = cleanTitle || body.trim();
+              applyCurrentShowStatus(statusText, isRed, "");
+              statusSet = true;
+            }
+            continue;
+          }
+
+          var createdDate = issue.created_at ? new Date(issue.created_at) : new Date();
+          var dateFormatted = createdDate.toLocaleDateString("en-US", {
+            timeZone: "America/New_York",
+            month: "long",
+            day: "numeric",
+            year: "numeric"
+          });
+
+          var cardClass = isRed ? "update-red" : "update-green";
+          cardsHtml +=
+            "<div class=\"card " + cardClass + "\">" +
+              "<span class=\"date-badge\">" + escapeHtmlSafe(dateFormatted) + "</span>" +
+              (cleanTitle ? "<h3>" + escapeHtmlSafe(cleanTitle) + "</h3>" : "") +
+              (body ? "<p>" + escapeHtmlSafe(body) + "</p>" : "") +
+            "</div>";
+        }
+        return cardsHtml;
+      } catch (err) {
+        return "";
+      }
+    }
+
+    async function loadAllRemoteUpdates() {
+      var container = document.getElementById("live-sheet-updates");
+      if (!container) return;
+      var results = await Promise.all([loadGoogleSheetUpdates(), loadGitHubIssueUpdates()]);
+      var combinedHtml = (results[0] || "") + (results[1] || "");
+      if (combinedHtml) {
+        container.innerHTML = combinedHtml;
+      }
+    }
+    loadAllRemoteUpdates();
+  </script>
+</body>
+</html>
